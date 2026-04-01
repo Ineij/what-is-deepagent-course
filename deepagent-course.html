@@ -1,0 +1,3059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LangChain DeepAgent 交互式课程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --color-bg:             #FAF7F2;
+  --color-bg-warm:        #F5F0E8;
+  --color-bg-code:        #1E1E2E;
+  --color-text:           #2C2A28;
+  --color-text-secondary: #6B6560;
+  --color-text-muted:     #9E9790;
+  --color-border:         #E5DFD6;
+  --color-border-light:   #EEEBE5;
+  --color-surface:        #FFFFFF;
+  --color-surface-warm:   #FDF9F3;
+
+  /* 主色调：深青蓝，呼应"深度"主题 */
+  --color-accent:         #2A7B9B;
+  --color-accent-hover:   #1E6080;
+  --color-accent-light:   #E4F2F7;
+  --color-accent-muted:   #5BA3BF;
+
+  --color-success:        #2D8B55;
+  --color-success-light:  #E8F5EE;
+  --color-error:          #C93B3B;
+  --color-error-light:    #FDE8E8;
+  --color-info:           #7B6DAA;
+  --color-info-light:     #F0EDF8;
+
+  /* 角色颜色 */
+  --color-actor-1:        #2A7B9B;   /* create_deep_agent */
+  --color-actor-2:        #D94F30;   /* Middleware Stack */
+  --color-actor-3:        #7B6DAA;   /* Backend */
+  --color-actor-4:        #D4A843;   /* LangGraph */
+  --color-actor-5:        #2D8B55;   /* Sub-Agent */
+
+  --font-display: 'Bricolage Grotesque', Georgia, serif;
+  --font-body:    'DM Sans', -apple-system, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Fira Code', monospace;
+
+  --text-xs:   0.75rem;
+  --text-sm:   0.875rem;
+  --text-base: 1rem;
+  --text-lg:   1.125rem;
+  --text-xl:   1.25rem;
+  --text-2xl:  1.5rem;
+  --text-3xl:  1.875rem;
+  --text-4xl:  2.25rem;
+  --text-5xl:  3rem;
+  --text-6xl:  3.75rem;
+
+  --leading-tight:  1.15;
+  --leading-snug:   1.3;
+  --leading-normal: 1.6;
+  --leading-loose:  1.8;
+
+  --space-1:  0.25rem;
+  --space-2:  0.5rem;
+  --space-3:  0.75rem;
+  --space-4:  1rem;
+  --space-5:  1.25rem;
+  --space-6:  1.5rem;
+  --space-8:  2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  --content-width:      800px;
+  --content-width-wide: 1000px;
+  --nav-height:         52px;
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-full: 9999px;
+
+  --shadow-sm:  0 1px 2px rgba(44,42,40,0.05);
+  --shadow-md:  0 4px 12px rgba(44,42,40,0.08);
+  --shadow-lg:  0 8px 24px rgba(44,42,40,0.10);
+  --shadow-xl:  0 16px 48px rgba(44,42,40,0.12);
+
+  --ease-out:    cubic-bezier(0.16,1,0.3,1);
+  --ease-in-out: cubic-bezier(0.65,0,0.35,1);
+  --duration-fast:   150ms;
+  --duration-normal: 300ms;
+  --duration-slow:   500ms;
+  --stagger-delay:   120ms;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-snap-type: y proximity;
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+  background-image: radial-gradient(ellipse at 20% 50%, rgba(42,123,155,0.04) 0%, transparent 50%);
+  line-height: var(--leading-normal);
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: var(--radius-full); }
+
+pre, code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: hidden;
+}
+.translation-code::-webkit-scrollbar, pre::-webkit-scrollbar { display: none; }
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+.nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--nav-height);
+  background: rgba(250,247,242,0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border-light);
+  z-index: 1000;
+}
+
+.progress-bar {
+  position: absolute;
+  top: 0; left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-actor-2));
+  transition: width 0.1s linear;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+}
+
+.nav-inner {
+  max-width: var(--content-width-wide);
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-title {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+}
+
+.nav-dots {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nav-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--color-text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-out);
+  position: relative;
+}
+.nav-dot:hover { border-color: var(--color-accent); transform: scale(1.3); }
+.nav-dot.active { border-color: var(--color-accent); background: var(--color-accent); box-shadow: 0 0 0 3px var(--color-accent-light); }
+.nav-dot.visited { background: var(--color-accent); border-color: var(--color-accent); }
+
+.nav-dot-label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-bg-code);
+  color: #CDD6F4;
+  font-size: var(--text-xs);
+  font-family: var(--font-body);
+  white-space: nowrap;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast);
+}
+.nav-dot:hover .nav-dot-label { opacity: 1; }
+
+/* ============================================================
+   MODULE LAYOUT
+   ============================================================ */
+.module {
+  min-height: 100dvh;
+  min-height: 100vh;
+  scroll-snap-align: start;
+  padding: var(--space-16) var(--space-6);
+  padding-top: calc(var(--nav-height) + var(--space-12));
+}
+
+.module:nth-child(even) { background: var(--color-bg); }
+.module:nth-child(odd)  { background: var(--color-bg-warm); }
+
+.module-content {
+  max-width: var(--content-width);
+  margin: 0 auto;
+}
+
+.module-header { margin-bottom: var(--space-12); }
+
+.module-number {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-6xl);
+  font-weight: 800;
+  color: var(--color-accent);
+  opacity: 0.12;
+  line-height: 1;
+  margin-bottom: var(--space-2);
+  letter-spacing: -0.03em;
+}
+
+.module-title {
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.02em;
+  margin-bottom: var(--space-3);
+}
+
+.module-subtitle {
+  font-size: var(--text-lg);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-normal);
+}
+
+.screen {
+  margin-bottom: var(--space-16);
+}
+
+.screen-heading {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  margin-bottom: var(--space-6);
+  letter-spacing: -0.01em;
+}
+
+.screen p {
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  margin-bottom: var(--space-4);
+  max-width: 68ch;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+.animate-in {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity var(--duration-slow) var(--ease-out),
+              transform var(--duration-slow) var(--ease-out);
+}
+.animate-in.visible { opacity: 1; transform: translateY(0); }
+.stagger-children > .animate-in {
+  transition-delay: calc(var(--stagger-index, 0) * var(--stagger-delay));
+}
+
+/* ============================================================
+   SYNTAX HIGHLIGHTING
+   ============================================================ */
+.code-keyword  { color: #CBA6F7; }
+.code-string   { color: #A6E3A1; }
+.code-function { color: #89B4FA; }
+.code-comment  { color: #6C7086; }
+.code-number   { color: #FAB387; }
+.code-property { color: #F9E2AF; }
+.code-operator { color: #94E2D5; }
+.code-tag      { color: #F38BA8; }
+.code-attr     { color: #F9E2AF; }
+.code-value    { color: #A6E3A1; }
+
+/* ============================================================
+   TRANSLATION BLOCKS
+   ============================================================ */
+.translation-block {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  margin: var(--space-8) 0;
+}
+.translation-code {
+  background: var(--color-bg-code);
+  color: #CDD6F4;
+  padding: var(--space-6);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  position: relative;
+  overflow-x: hidden;
+}
+.translation-code pre, .translation-code code {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: hidden;
+}
+.translation-english {
+  background: var(--color-surface-warm);
+  padding: var(--space-6);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  border-left: 3px solid var(--color-accent);
+}
+.translation-label {
+  display: block;
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.5;
+  margin-bottom: var(--space-3);
+}
+.translation-lines { display: flex; flex-direction: column; gap: var(--space-2); }
+.tl {
+  padding: var(--space-2) var(--space-3);
+  background: rgba(42,123,155,0.06);
+  border-radius: var(--radius-sm);
+  margin: 0 !important;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* ============================================================
+   CALLOUT BOXES
+   ============================================================ */
+.callout {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-md);
+  margin: var(--space-8) 0;
+  border-left: 4px solid;
+}
+.callout-accent { background: var(--color-accent-light); border-color: var(--color-accent); }
+.callout-warning { background: var(--color-error-light); border-color: var(--color-error); }
+.callout-info { background: var(--color-info-light); border-color: var(--color-info); }
+.callout-icon { font-size: 1.25rem; flex-shrink: 0; margin-top: 2px; }
+.callout-title { display: block; font-weight: 700; margin-bottom: var(--space-1); }
+.callout-content p { margin: 0; font-size: var(--text-sm); line-height: var(--leading-normal); }
+
+/* ============================================================
+   PATTERN CARDS
+   ============================================================ */
+.pattern-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-8) 0;
+}
+.pattern-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+  border-top: 3px solid var(--color-accent);
+  transition: transform var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal);
+}
+.pattern-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.pattern-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  margin-bottom: var(--space-3);
+}
+.pattern-title { font-family: var(--font-display); font-weight: 600; font-size: var(--text-base); margin-bottom: var(--space-2); }
+.pattern-desc { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: var(--leading-normal); margin: 0; }
+
+/* ============================================================
+   STEP CARDS
+   ============================================================ */
+.step-cards { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-8) 0; }
+.step-card {
+  display: flex; align-items: flex-start; gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-accent);
+  box-shadow: var(--shadow-sm);
+}
+.step-num {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--color-accent);
+  color: white; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  flex-shrink: 0; font-size: var(--text-sm);
+}
+.step-body strong { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+.step-body p { margin: 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+/* ============================================================
+   ICON ROWS
+   ============================================================ */
+.icon-rows { display: flex; flex-direction: column; gap: var(--space-4); margin: var(--space-8) 0; }
+.icon-row {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+.icon-row p { margin: 0; color: var(--color-text-secondary); font-size: var(--text-sm); }
+.icon-circle {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; flex-shrink: 0;
+}
+
+/* ============================================================
+   FLOW STEPS
+   ============================================================ */
+.flow-steps {
+  display: flex; align-items: center; gap: var(--space-3);
+  flex-wrap: wrap; margin: var(--space-8) 0;
+}
+.flow-step {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  flex: 1; min-width: 120px;
+}
+.flow-step-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--color-accent);
+  color: white; font-weight: 700; font-size: var(--text-sm);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto var(--space-2);
+}
+.flow-step p { margin: 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+.flow-arrow { color: var(--color-accent-muted); font-size: 1.5rem; flex-shrink: 0; }
+
+/* ============================================================
+   QUIZ
+   ============================================================ */
+.quiz-container {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-md);
+  margin: var(--space-8) 0;
+}
+.quiz-title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 2px solid var(--color-border-light);
+}
+.quiz-question-block { margin-bottom: var(--space-8); }
+.quiz-question {
+  font-size: var(--text-base);
+  font-weight: 600;
+  margin-bottom: var(--space-4);
+  line-height: var(--leading-snug);
+}
+.quiz-options { display: flex; flex-direction: column; gap: var(--space-2); }
+.quiz-option {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  cursor: pointer; width: 100%; text-align: left;
+  transition: border-color var(--duration-fast), background var(--duration-fast);
+  font-family: var(--font-body); font-size: var(--text-sm);
+}
+.quiz-option:hover:not(:disabled) { border-color: var(--color-accent-muted); background: var(--color-accent-light); }
+.quiz-option.selected { border-color: var(--color-accent); background: var(--color-accent-light); }
+.quiz-option.correct { border-color: var(--color-success); background: var(--color-success-light); }
+.quiz-option.incorrect { border-color: var(--color-error); background: var(--color-error-light); }
+.quiz-option:disabled { cursor: default; }
+.quiz-option-radio {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--color-border); flex-shrink: 0;
+  transition: all var(--duration-fast);
+}
+.quiz-option.selected .quiz-option-radio { border-color: var(--color-accent); background: var(--color-accent); box-shadow: inset 0 0 0 3px white; }
+.quiz-option.correct .quiz-option-radio { border-color: var(--color-success); background: var(--color-success); box-shadow: inset 0 0 0 3px white; }
+.quiz-option.incorrect .quiz-option-radio { border-color: var(--color-error); background: var(--color-error); box-shadow: inset 0 0 0 3px white; }
+.quiz-feedback {
+  max-height: 0; overflow: hidden; opacity: 0;
+  transition: max-height var(--duration-normal), opacity var(--duration-normal);
+  font-size: var(--text-sm); border-radius: var(--radius-sm); margin-top: var(--space-2);
+}
+.quiz-feedback.show { max-height: 200px; opacity: 1; padding: var(--space-3) var(--space-4); }
+.quiz-feedback.success { background: var(--color-success-light); color: var(--color-success); }
+.quiz-feedback.error { background: var(--color-error-light); color: var(--color-error); }
+.quiz-feedback.warning { background: #FFF8E1; color: #B8860B; }
+.quiz-actions { display: flex; gap: var(--space-3); margin-top: var(--space-6); }
+.btn-primary {
+  padding: var(--space-3) var(--space-6);
+  background: var(--color-accent);
+  color: white; border: none; border-radius: var(--radius-sm);
+  font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+  cursor: pointer; transition: background var(--duration-fast);
+}
+.btn-primary:hover { background: var(--color-accent-hover); }
+.btn-secondary {
+  padding: var(--space-3) var(--space-6);
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600;
+  cursor: pointer; transition: all var(--duration-fast);
+}
+.btn-secondary:hover { border-color: var(--color-accent-muted); color: var(--color-accent); }
+
+/* ============================================================
+   GROUP CHAT
+   ============================================================ */
+.chat-window {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  margin: var(--space-8) 0;
+}
+.chat-header {
+  background: var(--color-bg-code);
+  padding: var(--space-3) var(--space-5);
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.chat-header-title { color: #CDD6F4; font-size: var(--text-sm); font-weight: 600; font-family: var(--font-mono); }
+.chat-messages {
+  padding: var(--space-5);
+  min-height: 200px;
+  display: flex; flex-direction: column; gap: var(--space-4);
+}
+.chat-message {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  animation: fadeSlideUp 0.3s var(--ease-out);
+}
+.chat-message.right { flex-direction: row-reverse; }
+.chat-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: var(--text-xs);
+  font-family: var(--font-mono); flex-shrink: 0;
+}
+.chat-bubble {
+  max-width: 75%;
+  background: var(--color-bg-warm);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+.chat-message.right .chat-bubble { background: var(--color-accent-light); }
+.chat-sender {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  margin-bottom: var(--space-1);
+}
+.chat-bubble p { margin: 0; font-size: var(--text-sm); line-height: var(--leading-normal); }
+.chat-typing {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-3);
+}
+.chat-typing-dots { display: flex; gap: 4px; align-items: center; }
+.typing-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--color-text-muted);
+  animation: typingBounce 1.4s infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+.chat-controls {
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border-light);
+  display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap;
+}
+.chat-progress { font-size: var(--text-xs); color: var(--color-text-muted); font-family: var(--font-mono); margin-left: auto; }
+
+/* ============================================================
+   FLOW ANIMATION
+   ============================================================ */
+.flow-animation {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-md);
+  margin: var(--space-8) 0;
+}
+.flow-actors {
+  display: flex; justify-content: space-around; align-items: center;
+  margin-bottom: var(--space-8); flex-wrap: wrap; gap: var(--space-4);
+  position: relative;
+}
+.flow-actor {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  transition: all var(--duration-normal) var(--ease-out);
+}
+.flow-actor-icon {
+  width: 56px; height: 56px; border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface-warm);
+  transition: all var(--duration-normal) var(--ease-out);
+}
+.flow-actor span { font-size: var(--text-xs); font-family: var(--font-mono); color: var(--color-text-secondary); text-align: center; max-width: 80px; }
+.flow-actor.active .flow-actor-icon {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-light), 0 0 20px rgba(42,123,155,0.2);
+  transform: scale(1.1);
+}
+.flow-step-label {
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  min-height: 40px;
+  padding: var(--space-3);
+  background: var(--color-bg-warm);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-6);
+  line-height: var(--leading-normal);
+  transition: all var(--duration-normal);
+}
+.flow-controls { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.flow-progress { font-size: var(--text-xs); color: var(--color-text-muted); font-family: var(--font-mono); margin-left: auto; }
+
+/* ============================================================
+   ARCH DIAGRAM
+   ============================================================ */
+.arch-diagram {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-md);
+  margin: var(--space-8) 0;
+}
+.arch-layers { display: flex; flex-direction: column; gap: var(--space-3); }
+.arch-layer {
+  border: 2px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-out);
+}
+.arch-layer:hover { border-color: var(--color-accent-muted); transform: translateX(4px); }
+.arch-layer.active { border-color: var(--color-accent); background: var(--color-accent-light); }
+.arch-layer-header { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+.arch-layer-icon { font-size: 1.25rem; }
+.arch-layer-name { font-family: var(--font-display); font-weight: 600; font-size: var(--text-base); }
+.arch-layer-desc { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: var(--leading-normal); }
+.arch-detail {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-bg-code);
+  border-radius: var(--radius-sm);
+  color: #CDD6F4;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+  display: none;
+}
+.arch-layer.active .arch-detail { display: block; }
+
+/* ============================================================
+   GLOSSARY TOOLTIPS
+   ============================================================ */
+.term {
+  border-bottom: 1.5px dashed var(--color-accent-muted);
+  cursor: pointer;
+  position: relative;
+  transition: color var(--duration-fast), border-color var(--duration-fast);
+}
+.term:hover, .term.active { border-bottom-color: var(--color-accent); color: var(--color-accent); }
+.term-tooltip {
+  position: fixed;
+  background: var(--color-bg-code);
+  color: #CDD6F4;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-family: var(--font-body);
+  line-height: var(--leading-normal);
+  width: max(200px, min(320px, 80vw));
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast);
+  z-index: 10000;
+}
+.term-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--color-bg-code);
+}
+.term-tooltip.visible { opacity: 1; }
+.term-tooltip.flip::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--color-bg-code); }
+
+/* ============================================================
+   COMPARISON TABLE
+   ============================================================ */
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-8) 0;
+  font-size: var(--text-sm);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.compare-table th {
+  background: var(--color-bg-code);
+  color: #CDD6F4;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.compare-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: top;
+  line-height: var(--leading-normal);
+}
+.compare-table tr:last-child td { border-bottom: none; }
+.compare-table tr:nth-child(even) td { background: var(--color-bg-warm); }
+.compare-table tr:hover td { background: var(--color-accent-light); }
+.compare-table .highlight { color: var(--color-accent); font-weight: 600; }
+.compare-table .dim { color: var(--color-text-muted); }
+
+/* ============================================================
+   MIDDLEWARE STACK VISUAL
+   ============================================================ */
+.middleware-stack {
+  display: flex; flex-direction: column; gap: 0;
+  margin: var(--space-8) 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.mw-layer {
+  padding: var(--space-4) var(--space-5);
+  display: flex; align-items: center; gap: var(--space-4);
+  cursor: pointer;
+  transition: all var(--duration-fast);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.mw-layer:last-child { border-bottom: none; }
+.mw-layer:hover { filter: brightness(1.1); }
+.mw-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  color: white; font-weight: 700; font-size: var(--text-xs);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); flex-shrink: 0;
+}
+.mw-name { color: white; font-weight: 600; font-size: var(--text-sm); font-family: var(--font-mono); }
+.mw-desc { color: rgba(255,255,255,0.75); font-size: var(--text-xs); margin-top: 2px; }
+.mw-detail {
+  display: none;
+  padding: var(--space-3) var(--space-5) var(--space-4) calc(var(--space-5) + 28px + var(--space-4));
+  background: rgba(0,0,0,0.15);
+  color: rgba(255,255,255,0.85);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.mw-layer.open + .mw-detail { display: block; }
+
+/* ============================================================
+   BACKEND CARDS
+   ============================================================ */
+.backend-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-8) 0;
+}
+.backend-card {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
+  border-top: 3px solid;
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-out);
+}
+.backend-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.backend-card.active { box-shadow: var(--shadow-lg); }
+.backend-name { font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); margin-bottom: var(--space-2); }
+.backend-tag {
+  display: inline-block;
+  font-size: var(--text-xs); font-family: var(--font-mono);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-3);
+}
+.backend-desc { font-size: var(--text-xs); color: var(--color-text-secondary); line-height: var(--leading-normal); }
+.backend-detail {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-bg-warm);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  display: none;
+}
+.backend-card.active .backend-detail { display: block; }
+
+/* ============================================================
+   FLOW DIAGRAM (SubAgent)
+   ============================================================ */
+.flow-diagram {
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--space-2); margin: var(--space-8) 0;
+}
+.flow-row {
+  display: flex; justify-content: center; align-items: center; gap: var(--space-4);
+}
+.flow-row-split { gap: var(--space-12); }
+.flow-row-3 { gap: var(--space-4); }
+.flow-node {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-lg);
+  font-weight: 600; font-size: var(--text-sm);
+  text-align: center; min-width: 100px;
+  line-height: 1.4;
+}
+.flow-node small { font-weight: 400; font-size: var(--text-xs); opacity: 0.8; }
+.flow-node-primary {
+  background: var(--color-accent); color: #fff;
+  box-shadow: 0 4px 16px rgba(42,123,155,0.3);
+}
+.flow-node-secondary {
+  background: var(--color-bg-warm); color: var(--color-text);
+  border: 2px solid var(--color-border);
+}
+.flow-arrow { font-size: 1.4rem; color: var(--color-text-muted); }
+
+/* ============================================================
+   COMPARISON TABLE
+   ============================================================ */
+.comparison-table {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin: var(--space-6) 0;
+  font-size: var(--text-sm);
+}
+.comparison-header {
+  display: grid; grid-template-columns: 1fr 2fr 2fr;
+  background: var(--color-bg-code); font-weight: 700;
+}
+.comparison-col-header {
+  padding: var(--space-3) var(--space-4);
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text-muted); font-size: var(--text-xs);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.comparison-col-header:last-child { border-right: none; }
+.comparison-row {
+  display: grid; grid-template-columns: 1fr 2fr 2fr;
+  border-top: 1px solid var(--color-border);
+}
+.comparison-row:hover { background: var(--color-bg-warm); }
+.comparison-cell {
+  padding: var(--space-3) var(--space-4);
+  border-right: 1px solid var(--color-border);
+  line-height: 1.5;
+}
+.comparison-cell:last-child { border-right: none; }
+
+/* ============================================================
+   MEMORY FLOW
+   ============================================================ */
+.memory-flow {
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  margin: var(--space-8) 0; flex-wrap: wrap;
+}
+.memory-step {
+  flex: 1; min-width: 140px;
+  background: var(--color-bg-warm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  text-align: center;
+}
+.memory-step-icon { font-size: 2rem; margin-bottom: var(--space-2); }
+.memory-step-content strong { display: block; margin-bottom: var(--space-1); font-size: var(--text-sm); }
+.memory-step-content p { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
+.memory-step-content code { font-size: 0.7rem; background: var(--color-bg-code); padding: 1px 4px; border-radius: 3px; }
+.memory-arrow {
+  font-size: 1.5rem; color: var(--color-accent);
+  align-self: center; flex-shrink: 0;
+  padding-top: var(--space-2);
+}
+
+/* ============================================================
+   EVOLUTION TIMELINE (Module 6)
+   ============================================================ */
+.evolution-timeline {
+  display: flex; flex-direction: column; gap: 0;
+  margin: var(--space-8) 0;
+}
+.evo-item {
+  display: flex; gap: var(--space-4); align-items: flex-start;
+  background: var(--color-bg-warm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+.evo-connector {
+  text-align: center; font-size: 1.5rem;
+  color: var(--color-text-muted); padding: var(--space-1) 0;
+}
+.evo-badge {
+  flex-shrink: 0; padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full); font-size: var(--text-xs);
+  font-weight: 700; white-space: nowrap; margin-top: 2px;
+}
+.evo-gen1 { background: #F3F4F6; color: #6B7280; }
+.evo-gen2 { background: var(--color-info-light); color: var(--color-info); }
+.evo-gen3 { background: var(--color-accent-light); color: var(--color-accent); }
+.evo-title { font-weight: 700; font-size: var(--text-base); margin-bottom: var(--space-1); }
+.evo-period { font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-2); }
+.evo-desc { font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-2); }
+.evo-pain { font-size: var(--text-sm); line-height: 1.6; }
+
+/* ============================================================
+   BIG COMPARISON TABLE (Module 6)
+   ============================================================ */
+.big-comparison {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin: var(--space-6) 0;
+  font-size: var(--text-sm);
+}
+.bc-header {
+  display: grid; grid-template-columns: 1fr 2fr 2fr;
+  background: var(--color-bg-code); font-weight: 700;
+}
+.bc-header > div {
+  padding: var(--space-3) var(--space-4);
+  border-right: 1px solid var(--color-border);
+  font-size: var(--text-xs); text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--color-text-muted);
+}
+.bc-header > div:last-child { border-right: none; }
+.bc-row {
+  display: grid; grid-template-columns: 1fr 2fr 2fr;
+  border-top: 1px solid var(--color-border);
+}
+.bc-row:hover { background: var(--color-bg-warm); }
+.bc-dim, .bc-old, .bc-new {
+  padding: var(--space-3) var(--space-4);
+  border-right: 1px solid var(--color-border);
+  line-height: 1.5;
+}
+.bc-new { border-right: none; }
+.bc-bad { color: #B91C1C; background: rgba(185,28,28,0.03); }
+.bc-good { color: #065F46; background: rgba(6,95,70,0.03); }
+
+/* ============================================================
+   INSIGHT CARDS (Module 6)
+   ============================================================ */
+.insight-cards {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4); margin: var(--space-6) 0;
+}
+.insight-card {
+  background: var(--color-bg-warm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+.insight-icon { font-size: 2rem; margin-bottom: var(--space-3); }
+.insight-title { font-weight: 700; font-size: var(--text-sm); margin-bottom: var(--space-2); }
+.insight-body { font-size: var(--text-sm); line-height: 1.6; color: var(--color-text-muted); }
+
+/* ============================================================
+   LIMIT CARDS (Module 6)
+   ============================================================ */
+.limit-cards {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4); margin: var(--space-6) 0;
+}
+.limit-card {
+  background: var(--color-bg-warm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+.limit-icon { font-size: 1.5rem; margin-bottom: var(--space-2); }
+.limit-title { font-weight: 700; font-size: var(--text-sm); margin-bottom: var(--space-2); }
+.limit-body { font-size: var(--text-sm); line-height: 1.6; color: var(--color-text-muted); }
+
+/* ============================================================
+   COURSE END (Module 6)
+   ============================================================ */
+.course-end {
+  background: linear-gradient(135deg, var(--color-bg-code) 0%, var(--color-bg-warm) 100%);
+  text-align: center;
+}
+.course-end-inner { max-width: 560px; margin: 0 auto; }
+.course-end-icon { font-size: 4rem; margin-bottom: var(--space-4); }
+.course-end-title { font-size: var(--text-3xl); font-weight: 800; margin-bottom: var(--space-3); }
+.course-end-subtitle { font-size: var(--text-lg); color: var(--color-text-muted); margin-bottom: var(--space-8); }
+.course-end-recap {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  text-align: left; margin-bottom: var(--space-8);
+  background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: var(--space-5);
+}
+.recap-item { font-size: var(--text-sm); padding: var(--space-1) 0; }
+.course-end-cta { display: flex; justify-content: center; }
+
+/* ============================================================
+   HERO SECTION
+   ============================================================ */
+.hero-section {
+  min-height: 100dvh;
+  min-height: 100vh;
+  display: flex; align-items: center;
+  background: var(--color-bg-code);
+  scroll-snap-align: start;
+  padding: var(--space-16) var(--space-6);
+  padding-top: calc(var(--nav-height) + var(--space-12));
+  position: relative;
+  overflow: hidden;
+}
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: -20%; left: -10%;
+  width: 60%; height: 60%;
+  background: radial-gradient(ellipse, rgba(42,123,155,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-section::after {
+  content: '';
+  position: absolute;
+  bottom: -10%; right: -5%;
+  width: 50%; height: 50%;
+  background: radial-gradient(ellipse, rgba(217,79,48,0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-content {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  position: relative; z-index: 1;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  background: rgba(42,123,155,0.2);
+  border: 1px solid rgba(42,123,155,0.4);
+  color: #89B4FA;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-6);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-weight: 800;
+  color: #CDD6F4;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.03em;
+  margin-bottom: var(--space-6);
+}
+.hero-title .accent { color: var(--color-accent); }
+.hero-title .accent2 { color: #FAB387; }
+.hero-subtitle {
+  font-size: var(--text-lg);
+  color: #9399B2;
+  line-height: var(--leading-normal);
+  max-width: 56ch;
+  margin-bottom: var(--space-10);
+}
+.hero-meta {
+  display: flex; gap: var(--space-6); flex-wrap: wrap;
+}
+.hero-meta-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  font-size: var(--text-sm); color: #6C7086;
+  font-family: var(--font-mono);
+}
+.hero-meta-item span { color: #CBA6F7; font-weight: 600; }
+.hero-scroll-hint {
+  position: absolute;
+  bottom: var(--space-8);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #6C7086;
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  animation: scrollBounce 2s infinite;
+}
+
+/* ============================================================
+   KEYFRAMES
+   ============================================================ */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+@keyframes scrollBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(6px); }
+}
+@keyframes packetMove {
+  0%   { left: 10%; opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { left: 85%; opacity: 0; }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  :root { --text-4xl: 1.875rem; --text-5xl: 2.25rem; --text-6xl: 3rem; }
+  .translation-block { grid-template-columns: 1fr; }
+  .translation-english { border-left: none; border-top: 3px solid var(--color-accent); }
+  .pattern-cards { grid-template-columns: 1fr 1fr; }
+  .nav-title { display: none; }
+}
+@media (max-width: 480px) {
+  :root { --text-4xl: 1.5rem; --text-5xl: 1.875rem; --text-6xl: 2.25rem; }
+  .module { padding: var(--space-8) var(--space-4); padding-top: calc(var(--nav-height) + var(--space-8)); }
+  .pattern-cards { grid-template-columns: 1fr; }
+  .flow-steps { flex-direction: column; }
+  .flow-arrow { transform: rotate(90deg); }
+  .backend-cards { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVIGATION
+     ============================================================ -->
+<nav class="nav" role="navigation">
+  <div class="progress-bar" id="progress-bar" role="progressbar" aria-valuenow="0"></div>
+  <div class="nav-inner">
+    <span class="nav-title">LangChain DeepAgent</span>
+    <div class="nav-dots" role="tablist">
+      <button class="nav-dot" data-target="hero" role="tab" aria-label="封面">
+        <span class="nav-dot-label">封面</span>
+      </button>
+      <button class="nav-dot" data-target="module-1" role="tab" aria-label="01 什么是 DeepAgent">
+        <span class="nav-dot-label">01 什么是 DeepAgent</span>
+      </button>
+      <button class="nav-dot" data-target="module-2" role="tab" aria-label="02 架构全景">
+        <span class="nav-dot-label">02 架构全景</span>
+      </button>
+      <button class="nav-dot" data-target="module-3" role="tab" aria-label="03 中间件栈">
+        <span class="nav-dot-label">03 中间件栈</span>
+      </button>
+      <button class="nav-dot" data-target="module-4" role="tab" aria-label="04 后端抽象">
+        <span class="nav-dot-label">04 后端抽象</span>
+      </button>
+      <button class="nav-dot" data-target="module-5" role="tab" aria-label="05 子代理与记忆">
+        <span class="nav-dot-label">05 子代理与记忆</span>
+      </button>
+      <button class="nav-dot" data-target="module-6" role="tab" aria-label="06 与过往架构对比">
+        <span class="nav-dot-label">06 与过往架构对比</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero-section" id="hero">
+  <div class="hero-content">
+    <div class="hero-badge animate-in">🧠 Interactive Course · LangChain 生态</div>
+    <h1 class="hero-title animate-in">
+      深入理解<br>
+      <span class="accent">LangChain</span><br>
+      <span class="accent2">DeepAgent</span>
+    </h1>
+    <p class="hero-subtitle animate-in">
+      从"为什么普通代理不够用"出发，一步步拆解 DeepAgent 的架构设计——
+      中间件栈、后端抽象、子代理、记忆系统，以及它究竟如何有别于过往的所有代理框架。
+    </p>
+    <div class="hero-meta animate-in">
+      <div class="hero-meta-item">📦 版本 <span>deepagents 0.4.12</span></div>
+      <div class="hero-meta-item">🐍 Python <span>≥ 3.11</span></div>
+      <div class="hero-meta-item">📚 模块 <span>6 个</span></div>
+      <div class="hero-meta-item">⏱ 时长 <span>约 30 分钟</span></div>
+    </div>
+  </div>
+  <div class="hero-scroll-hint">
+    <span>向下滚动开始</span>
+    <span>↓</span>
+  </div>
+</section>
+
+<!-- MODULE PLACEHOLDERS (filled in subsequent batches) -->
+<section class="module" id="module-1" style="background: var(--color-bg-warm);">
+  <div class="module-content">
+    <div class="module-header animate-in">
+      <span class="module-number">01</span>
+      <h1 class="module-title">为什么普通代理不够用？</h1>
+      <p class="module-subtitle">从一个真实的痛点出发，理解 DeepAgent 存在的意义</p>
+    </div>
+    <div id="module-1-body">
+
+      <!-- Screen 1: 想象一个真实场景 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">想象你让 AI 帮你做一件复杂的事</h2>
+        <p>你对一个 AI 代理说：<em>"帮我调研竞品、整理成报告、写成 PPT、然后发邮件给团队。"</em></p>
+        <p>普通代理会怎么做？它会一步一步调用工具——但很快就会遇到麻烦。</p>
+
+        <div class="step-cards stagger-children">
+          <div class="step-card animate-in">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <strong>上下文窗口爆了</strong>
+              <p>调研结果太长，全部塞进对话历史，模型开始"忘记"前面说过的话</p>
+            </div>
+          </div>
+          <div class="step-card animate-in">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <strong>没有规划，走偏了</strong>
+              <p>没有任务清单，模型在第三步突然开始重复第一步的工作</p>
+            </div>
+          </div>
+          <div class="step-card animate-in">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <strong>子任务互相污染</strong>
+              <p>写 PPT 的上下文和调研的上下文混在一起，输出质量急剧下降</p>
+            </div>
+          </div>
+          <div class="step-card animate-in">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <strong>知识无法复用</strong>
+              <p>你的写作风格、公司规范、常用模板——每次对话都要重新告诉它</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-accent animate-in">
+          <div class="callout-icon">💡</div>
+          <div class="callout-content">
+            <strong class="callout-title">这就是"浅代理"（Shallow Agent）问题</strong>
+            <p>LangChain 官方把只靠 LLM 循环调用工具的朴素代理称为"浅"的——它在长任务上缺乏稳定的规划与行动能力。DeepAgent 就是为了解决这个问题而生的。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: DeepAgent 是什么 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">DeepAgent 是什么？一句话版本</h2>
+        <p>
+          <span class="term" data-definition="DeepAgent（包名 deepagents）是 LangChain 团队推出的一个「代理脚手架」，它在标准的模型↔工具循环之上，开箱即用地提供了规划、文件系统、子代理和长期记忆四类能力。">DeepAgent</span>
+          不是一个全新的 AI 模型，也不是一个神秘算法——它是一个
+          <span class="term" data-definition="Agent Harness，直译「代理机架」，就像服务器机架一样，把各种组件（规划、存储、子代理）预先装好，你只需要插入自己的工具和模型就能用。">agent harness（代理机架）</span>。
+        </p>
+        <p>官方文档用了一个词：<strong>"batteries-included"</strong>（自带电池）。意思是：你不需要自己造轮子，四类核心能力开箱即用。</p>
+
+        <div class="pattern-cards stagger-children">
+          <div class="pattern-card animate-in" style="border-top-color: var(--color-actor-1)">
+            <div class="pattern-icon" style="background: var(--color-accent-light)">📋</div>
+            <h4 class="pattern-title">任务规划</h4>
+            <p class="pattern-desc">内置 <code>write_todos</code> 工具，把复杂任务拆成清单，追踪进度，动态调整</p>
+          </div>
+          <div class="pattern-card animate-in" style="border-top-color: var(--color-actor-2)">
+            <div class="pattern-icon" style="background: #FDEEE9">📁</div>
+            <h4 class="pattern-title">文件系统</h4>
+            <p class="pattern-desc">把大段中间结果"卸载"到文件，避免上下文窗口溢出</p>
+          </div>
+          <div class="pattern-card animate-in" style="border-top-color: var(--color-actor-5)">
+            <div class="pattern-icon" style="background: var(--color-success-light)">🤖</div>
+            <h4 class="pattern-title">子代理</h4>
+            <p class="pattern-desc">把高消耗子任务交给独立的子代理，主线程只收结果</p>
+          </div>
+          <div class="pattern-card animate-in" style="border-top-color: var(--color-actor-4)">
+            <div class="pattern-icon" style="background: #FEF9E7">🧠</div>
+            <h4 class="pattern-title">长期记忆</h4>
+            <p class="pattern-desc">项目规范、编码风格、可复用技能——跨对话持久注入</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: 技术栈关系 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">它和 LangChain、LangGraph 是什么关系？</h2>
+        <p>把这三者想象成一栋楼的三层：</p>
+
+        <div class="arch-diagram animate-in">
+          <div class="arch-layers">
+            <div class="mw-layer" style="background: #2A7B9B;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">3</div>
+              <div>
+                <div class="mw-name">deepagents（DeepAgent SDK）</div>
+                <div class="mw-desc">你直接使用的那一层 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail" style="background: #1a5a75; color: rgba(255,255,255,0.85); padding: var(--space-4) var(--space-5);">
+              独立的 Python 包，构建在 LangChain 之上。提供 <code>create_deep_agent()</code> 工厂函数，把规划/文件系统/子代理/记忆做成默认可用的 harness。它本身不是运行时，而是一个"预装了生产级能力的工厂"。
+            </div>
+            <div class="mw-layer" style="background: #D94F30;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">2</div>
+              <div>
+                <div class="mw-name">LangChain（代理核心构件）</div>
+                <div class="mw-desc">提供模型节点、工具节点、中间件组合机制 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail" style="background: #a83820; color: rgba(255,255,255,0.85); padding: var(--space-4) var(--space-5);">
+              LangChain 1.0 提供了 <code>create_agent()</code> 通用代理构建器，给你"搭积木"的能力——但所有积木都要你自己选、自己组装。DeepAgent 就是在它之上预装了一套积木组合。
+            </div>
+            <div class="mw-layer" style="background: #7B6DAA;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">1</div>
+              <div>
+                <div class="mw-name">LangGraph（运行时引擎）</div>
+                <div class="mw-desc">提供持久执行、流式输出、检查点、人类在环 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail" style="background: #5a4f80; color: rgba(255,255,255,0.85); padding: var(--space-4) var(--space-5);">
+              LangGraph 是真正的"运行时"——它把代理编译成一个可持久执行的状态图（CompiledStateGraph）。每一步都会自动保存检查点（checkpoint），支持暂停、恢复、回放。DeepAgent 的"耐久执行"能力完全来自这里。
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-info animate-in">
+          <div class="callout-icon">🔑</div>
+          <div class="callout-content">
+            <strong class="callout-title">关键认知</strong>
+            <p>DeepAgent 的"深度"不来自某个神秘算法，而来自工程化的上下文与执行机制——中间件栈 + 后端抽象 + 状态检查点。这是它区别于所有过往架构最根本的地方。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Quiz -->
+      <section class="screen animate-in" id="quiz-m1">
+        <h2 class="screen-heading">🧩 检验一下</h2>
+        <div class="quiz-container">
+          <div class="quiz-title">模块 01 · 理解测验</div>
+
+          <div class="quiz-question-block" data-correct="c"
+               data-correct-msg="对！DeepAgent 是在标准工具循环之上加了规划/文件系统/子代理/记忆的工程化封装，不是新模型也不是新算法。"
+               data-wrong-msg="再想想——DeepAgent 的核心价值在于它把哪四类能力做成了开箱即用的 harness？">
+            <h3 class="quiz-question">你的团队想用 AI 代理完成一个需要多步骤、跨多天的复杂研究任务。普通 LLM 代理最可能在哪里失败？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>模型不够聪明，无法理解复杂指令</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>工具调用 API 太慢，导致超时</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>上下文窗口溢出、缺乏规划、子任务互相污染、知识无法复用</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>Python 版本不兼容</span>
+              </button>
+            </div>
+            <div class="quiz-feedback" id="q1m1-feedback"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="b"
+               data-correct-msg="正确！LangGraph 是运行时引擎，提供检查点和持久执行；LangChain 提供代理构建器；DeepAgent 是在两者之上的 harness。"
+               data-wrong-msg="注意区分三层：LangGraph 是最底层的运行时，LangChain 是中间层的构建器，DeepAgent 是最上层的 harness。">
+            <h3 class="quiz-question">你想让代理在执行到一半时暂停，等人工审批后再继续。这个能力来自哪一层？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>deepagents SDK 自己实现的</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>LangGraph 的检查点（checkpoint）和线程（thread）机制</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>OpenAI 模型的内置功能</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>Python 的 asyncio 库</span>
+              </button>
+            </div>
+            <div class="quiz-feedback" id="q2m1-feedback"></div>
+          </div>
+
+          <div class="quiz-actions">
+            <button class="btn-primary" onclick="checkQuiz('quiz-m1')">提交答案</button>
+            <button class="btn-secondary" onclick="resetQuiz('quiz-m1')">重新作答</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</section>
+
+<section class="module" id="module-2" style="background: var(--color-bg);">
+  <div class="module-content">
+    <div class="module-header animate-in">
+      <span class="module-number">02</span>
+      <h1 class="module-title">架构全景：四层结构</h1>
+      <p class="module-subtitle">create_deep_agent 工厂函数背后，究竟组装了什么</p>
+    </div>
+    <div id="module-2-body">
+
+      <!-- Screen 1: 工厂函数入口 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">一切从 <code>create_deep_agent()</code> 开始</h2>
+        <p>
+          DeepAgent 的整个架构，都从一个
+          <span class="term" data-definition="工厂函数（Factory Function）是一种专门用来「制造」对象的函数。你传入配置参数，它返回一个组装好的、可以直接运行的对象。就像汽车工厂——你告诉它要什么配置，它给你一辆装好的车。">工厂函数</span>
+          开始：<code>create_deep_agent()</code>。
+        </p>
+        <p>你传入模型、工具、中间件、后端等参数，它返回一个编译好的
+          <span class="term" data-definition="CompiledStateGraph 是 LangGraph 的核心对象，代表一个「编译好的状态图」。你可以把它想象成一台装配好的机器——所有零件（节点、边、状态）都已经连接好，可以直接 invoke() 或 stream() 运行。">CompiledStateGraph</span>
+          ——一台可以直接运行的代理机器。
+        </p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">CODE</span>
+            <pre><code><span class="code-keyword">from</span> deepagents <span class="code-keyword">import</span> <span class="code-function">create_deep_agent</span>
+
+agent = <span class="code-function">create_deep_agent</span>(
+    <span class="code-property">model</span>=<span class="code-string">"openai:gpt-4o"</span>,
+    <span class="code-property">tools</span>=[my_tool],
+    <span class="code-property">backend</span>=<span class="code-function">FilesystemBackend</span>(<span class="code-string">"./workspace"</span>),
+    <span class="code-property">checkpointer</span>=<span class="code-function">InMemorySaver</span>(),
+)
+
+result = agent.<span class="code-function">invoke</span>(
+    {<span class="code-string">"messages"</span>: [{<span class="code-string">"role"</span>: <span class="code-string">"user"</span>, <span class="code-string">"content"</span>: <span class="code-string">"帮我分析这份数据"</span>}]},
+    config={<span class="code-string">"configurable"</span>: {<span class="code-string">"thread_id"</span>: <span class="code-string">"session-1"</span>}},
+)</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">从 deepagents 包导入工厂函数</p>
+              <p class="tl">创建代理：指定用哪个 AI 模型（OpenAI 的 GPT-4o）</p>
+              <p class="tl">给代理配备你自定义的工具</p>
+              <p class="tl">指定文件系统后端——代理的"工作台"在哪里</p>
+              <p class="tl">配置检查点保存器——让代理能暂停和恢复</p>
+              <p class="tl">运行代理，传入用户消息</p>
+              <p class="tl">thread_id 是"会话 ID"——同一个 ID 的对话共享状态</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: 四层架构 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">四层架构：从外到内</h2>
+        <p>DeepAgent 的总体架构可以理解为四个同心圆，从外到内依次是：</p>
+
+        <div class="icon-rows stagger-children animate-in">
+          <div class="icon-row animate-in">
+            <div class="icon-circle" style="background: var(--color-actor-1)">🏭</div>
+            <div>
+              <strong>工厂函数层：create_deep_agent()</strong>
+              <p>对外暴露的主要 API，汇总所有参数并编译为可运行图。官方威胁模型将其标注为 "primary public API"</p>
+            </div>
+          </div>
+          <div class="icon-row animate-in">
+            <div class="icon-circle" style="background: var(--color-actor-2)">🧱</div>
+            <div>
+              <strong>中间件栈层：Middleware Stack</strong>
+              <p>七层有序中间件，负责规划、记忆、技能、文件系统、子代理、压缩、容错——这是 DeepAgent 最核心的创新</p>
+            </div>
+          </div>
+          <div class="icon-row animate-in">
+            <div class="icon-circle" style="background: var(--color-actor-3)">💾</div>
+            <div>
+              <strong>后端抽象层：Backend Protocol</strong>
+              <p>把"上下文存在哪里"从"代理怎么运行"中解耦——可以是内存、本地文件、数据库或远端沙箱</p>
+            </div>
+          </div>
+          <div class="icon-row animate-in">
+            <div class="icon-circle" style="background: var(--color-actor-4)">⚙️</div>
+            <div>
+              <strong>运行时层：LangGraph CompiledStateGraph</strong>
+              <p>真正执行代理循环的引擎，提供检查点、流式输出、人类在环（HITL）等能力</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: 数据流动画 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">一条消息进来，发生了什么？</h2>
+        <p>当你调用 <code>agent.invoke({"messages": [...]})</code>，数据在四层之间是这样流动的：</p>
+
+        <div class="flow-animation animate-in" id="flow-m2">
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-m2-user">
+              <div class="flow-actor-icon">👤</div>
+              <span>用户消息</span>
+            </div>
+            <div class="flow-actor" id="flow-m2-mw">
+              <div class="flow-actor-icon">🧱</div>
+              <span>中间件栈</span>
+            </div>
+            <div class="flow-actor" id="flow-m2-llm">
+              <div class="flow-actor-icon">🤖</div>
+              <span>LLM 模型</span>
+            </div>
+            <div class="flow-actor" id="flow-m2-tool">
+              <div class="flow-actor-icon">🔧</div>
+              <span>工具 / 后端</span>
+            </div>
+            <div class="flow-actor" id="flow-m2-ckpt">
+              <div class="flow-actor-icon">💾</div>
+              <span>检查点</span>
+            </div>
+          </div>
+          <div class="flow-step-label" id="flow-m2-label">点击「下一步」开始追踪一条消息的旅程</div>
+          <div class="flow-controls">
+            <button class="btn-primary" onclick="flowNext_flow_m2()">下一步</button>
+            <button class="btn-secondary" onclick="flowReset_flow_m2()">重置</button>
+            <span class="flow-progress" id="flow-m2-progress">Step 0 / 6</span>
+          </div>
+        </div>
+
+        <div class="callout callout-accent animate-in">
+          <div class="callout-icon">💡</div>
+          <div class="callout-content">
+            <strong class="callout-title">recursion_limit = 1000</strong>
+            <p>LangGraph 默认的递归限制是 25，但 DeepAgent 把它设为 1000。这意味着代理可以进行非常深的工具调用链——这正是"深度"代理的字面含义之一。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: 代码翻译 - 工厂函数内部 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">工厂函数内部：它在组装什么？</h2>
+        <p>打开 <code>libs/deepagents/deepagents/graph.py</code>，核心逻辑大致是这样的：</p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">graph.py（简化）</span>
+            <pre><code><span class="code-keyword">def</span> <span class="code-function">create_deep_agent</span>(
+    model, tools=<span class="code-keyword">None</span>,
+    backend=<span class="code-keyword">None</span>, checkpointer=<span class="code-keyword">None</span>,
+    middleware=<span class="code-keyword">None</span>, **kwargs
+):
+    <span class="code-comment"># 1. 解析模型</span>
+    resolved = <span class="code-function">resolve_model</span>(model)
+
+    <span class="code-comment"># 2. 组装默认中间件栈</span>
+    mw_stack = [
+        <span class="code-function">TodoListMiddleware</span>(),
+        <span class="code-function">MemoryMiddleware</span>(...),
+        <span class="code-function">FilesystemMiddleware</span>(backend),
+        <span class="code-function">SubAgentMiddleware</span>(...),
+        <span class="code-function">SummarizationMiddleware</span>(...),
+        <span class="code-function">PatchToolCallsMiddleware</span>(),
+    ] + (middleware <span class="code-keyword">or</span> [])
+
+    <span class="code-comment"># 3. 编译为 LangGraph 图</span>
+    <span class="code-keyword">return</span> <span class="code-function">create_agent</span>(
+        resolved, tools=tools,
+        middleware=mw_stack,
+        checkpointer=checkpointer,
+    )</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">工厂函数接收模型、工具、后端、检查点等参数</p>
+              <p class="tl">第一步：把模型字符串（如 "openai:gpt-4o"）解析成真正的模型对象</p>
+              <p class="tl">第二步：按固定顺序组装默认中间件栈——这是 DeepAgent 的核心价值所在</p>
+              <p class="tl">TodoList：任务规划工具</p>
+              <p class="tl">Memory：从 AGENTS.md 加载长期记忆</p>
+              <p class="tl">Filesystem：文件读写工具（绑定后端）</p>
+              <p class="tl">SubAgent：子代理生成工具</p>
+              <p class="tl">Summarization：上下文压缩</p>
+              <p class="tl">PatchToolCalls：修补悬空工具调用</p>
+              <p class="tl">第三步：调用 LangChain 的 create_agent() 编译成 LangGraph 图并返回</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 5: Quiz -->
+      <section class="screen animate-in" id="quiz-m2">
+        <h2 class="screen-heading">🧩 检验一下</h2>
+        <div class="quiz-container">
+          <div class="quiz-title">模块 02 · 架构理解测验</div>
+
+          <div class="quiz-question-block" data-correct="b"
+               data-correct-msg="正确！create_deep_agent() 返回的是 LangGraph 的 CompiledStateGraph，这是一个可以直接 invoke() 或 stream() 的编译好的状态图。"
+               data-wrong-msg="不对。create_deep_agent() 返回的是 LangGraph 的 CompiledStateGraph——一个编译好的、可直接运行的状态图对象。">
+            <h3 class="quiz-question"><code>create_deep_agent()</code> 最终返回的是什么？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>一个 Python 类的实例，有 run() 方法</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>LangGraph 的 CompiledStateGraph，可以 invoke() 或 stream()</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>一个 REST API 服务端点</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>一个 OpenAI Assistant 对象</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="c"
+               data-correct-msg="对！thread_id 是 LangGraph 的会话标识符，同一个 thread_id 的多次调用共享状态，这是实现多轮对话和任务恢复的关键。"
+               data-wrong-msg="再想想——thread_id 在 LangGraph 的持久化机制中扮演什么角色？它是用来区分不同「会话」的标识符。">
+            <h3 class="quiz-question">你在生产环境中部署了 DeepAgent，需要支持多个用户同时使用，每个用户的对话互不干扰。你应该怎么做？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>为每个用户启动一个独立的 Python 进程</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>每次调用前清空 checkpointer 的状态</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>为每个用户会话分配唯一的 thread_id，传入 configurable 参数</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>使用不同的 API Key 区分用户</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-actions">
+            <button class="btn-primary" onclick="checkQuiz('quiz-m2')">提交答案</button>
+            <button class="btn-secondary" onclick="resetQuiz('quiz-m2')">重新作答</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <script>
+    // Module 2 Flow Animation — defer until main JS has defined initFlow
+    document.addEventListener('DOMContentLoaded', function() {
+      if (!window.initFlow) return;
+      const steps = [
+        { highlight: 'user',  label: '① 用户消息进入 agent.invoke()，LangGraph 开始一个新的 superstep' },
+        { highlight: 'mw',    label: '② 中间件栈依次处理：注入记忆、技能、规划工具到 system prompt' },
+        { highlight: 'llm',   label: '③ 处理后的消息发送给 LLM 模型，模型决定是否调用工具' },
+        { highlight: 'tool',  label: '④ 模型决定调用工具（如 write_file），工具执行并返回结果' },
+        { highlight: 'ckpt',  label: '⑤ LangGraph 自动保存当前状态到 checkpointer（每个 superstep 后）' },
+        { highlight: 'llm',   label: '⑥ 模型收到工具结果，继续推理……循环直到任务完成或需要人工介入' },
+      ];
+      initFlow('flow-m2', steps);
+    });
+    </script>
+  </div>
+</section>
+
+<section class="module" id="module-3" style="background: var(--color-bg-warm);">
+  <div class="module-content">
+    <div class="module-header animate-in">
+      <span class="module-number">03</span>
+      <h1 class="module-title">中间件栈：有序的魔法</h1>
+      <p class="module-subtitle">七层中间件，每一层都有它不可替代的位置</p>
+    </div>
+    <div id="module-3-body">
+
+      <!-- Screen 1: 中间件是什么 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">中间件：消息的"安检通道"</h2>
+        <p>
+          想象机场安检：你的行李（消息）在到达飞机（LLM）之前，要经过一道道检查站——X 光机、液体检查、金属探测……每一道都在做不同的事。
+        </p>
+        <p>
+          <span class="term" data-definition="中间件（Middleware）是插在「输入」和「处理核心」之间的一层处理逻辑。它可以修改输入、添加信息、做安全检查，或者在输出后做清理工作。就像流水线上的加工站。">中间件</span>
+          在 DeepAgent 里就是这样的"检查站"——消息在到达 LLM 之前，要依次经过七层处理。
+        </p>
+        <p>关键在于：<strong>顺序不能乱</strong>。记忆必须在文件系统之前注入，压缩必须在最后，工具调用修补必须在模型执行前运行。</p>
+
+        <!-- 中间件栈可视化 -->
+        <div class="middleware-stack animate-in" id="mw-stack-vis">
+          <div class="arch-layers">
+            <div class="mw-layer" style="background: #2A7B9B;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">1</div>
+              <div>
+                <div class="mw-name">TodoListMiddleware</div>
+                <div class="mw-desc">任务规划 · 注入 write_todos 工具 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail">给代理注入 write_todos 工具，让它能把复杂任务拆成结构化清单，追踪进度，并在新信息出现时动态调整计划。这是"深度"的第一个来源——有规划的代理比没有规划的代理稳定得多。</div>
+
+            <div class="mw-layer" style="background: #3A8BAB;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">2</div>
+              <div>
+                <div class="mw-name">MemoryMiddleware</div>
+                <div class="mw-desc">长期记忆注入 · 从 AGENTS.md 加载 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail">从一个或多个 AGENTS.md 文件读取内容，组合后注入 system prompt。这是"跨对话记忆"的实现方式——你的项目规范、编码风格、偏好设置，都写在 AGENTS.md 里，每次对话自动生效。内置守则：永不存储 API keys 或密码。</div>
+
+            <div class="mw-layer" style="background: #D94F30;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">3</div>
+              <div>
+                <div class="mw-name">SkillsMiddleware</div>
+                <div class="mw-desc">技能注入 · 渐进式披露 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail">从后端加载 SKILL.md 技能文件并注入 system prompt。关键设计：先只注入技能的元数据（名称、描述），只有当代理需要某个技能的详细内容时才按需拉取全文（"metadata first, full content on demand"）。这避免了把所有技能文档一次性塞进 system prompt 导致的上下文膨胀。支持多层覆盖，后加载的覆盖先加载的。</div>
+
+            <div class="mw-layer" style="background: #C44020;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">4</div>
+              <div>
+                <div class="mw-name">FilesystemMiddleware</div>
+                <div class="mw-desc">文件操作工具 · ls/read/write/edit · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail">给代理注入文件操作工具：ls（列目录）、read_file（读文件）、write_file（写文件）、edit_file（编辑文件）、grep（搜索内容）、glob（匹配文件名）。这些工具绑定到你配置的后端——代理通过这些工具把大段中间结果"卸载"到文件，而不是留在消息历史里。</div>
+
+            <div class="mw-layer" style="background: #7B6DAA;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">5</div>
+              <div>
+                <div class="mw-name">SubAgentMiddleware</div>
+                <div class="mw-desc">子代理生成 · task 工具 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail">给代理注入 task 工具，让它能生成"短生命周期、只返回单一结果"的子代理。子代理用于上下文隔离和并行委派——主代理只保留综合结果，不保留子代理的完整上下文。系统提示词明确鼓励：当任务可拆分且彼此独立时，应尽量并行启动子代理。</div>
+
+            <div class="mw-layer" style="background: #5a4f80;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">6</div>
+              <div>
+                <div class="mw-name">SummarizationMiddleware</div>
+                <div class="mw-desc">上下文压缩 · 防止溢出 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail">监控 token 总量，超过阈值时触发压缩：先截断旧工具参数，再把旧消息卸载到后端，最后对历史做摘要并重试。遇到 ContextOverflowError 时也会触发回退重试路径。这是 DeepAgent 能处理长任务的关键保障。</div>
+
+            <div class="mw-layer" style="background: #3a3a5a;" onclick="toggleArchLayer(this)">
+              <div class="mw-num">7</div>
+              <div>
+                <div class="mw-name">PatchToolCallsMiddleware</div>
+                <div class="mw-desc">工具调用修补 · 容错机制 · 点击展开</div>
+              </div>
+            </div>
+            <div class="mw-detail">扫描历史消息，若发现 AIMessage 中存在 tool_calls 但后续没有对应 ToolMessage（即"悬空工具调用"），则补入一条标记为"已取消"的 ToolMessage。在高并发输入或流式交互场景下，这个机制可以降低状态不一致导致的异常概率。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: 群聊动画 - 中间件们在对话 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">中间件们在"聊"什么？</h2>
+        <p>想象七层中间件是一个工作群，当一条用户消息进来时，它们是这样协作的：</p>
+
+        <div class="chat-window animate-in" id="chat-mw">
+          <div class="chat-header">
+            <span style="width:10px;height:10px;border-radius:50%;background:#FF5F57;display:inline-block"></span>
+            <span style="width:10px;height:10px;border-radius:50%;background:#FFBD2E;display:inline-block;margin:0 4px"></span>
+            <span style="width:10px;height:10px;border-radius:50%;background:#28CA41;display:inline-block"></span>
+            <span class="chat-header-title" style="margin-left:12px">DeepAgent 中间件工作群</span>
+          </div>
+          <div class="chat-messages" id="chat-mw-messages">
+            <div class="chat-message" data-sender="user" style="display:none">
+              <div class="chat-avatar" style="background:#6C7086">👤</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#6C7086">用户消息</span>
+                <p>帮我写一个 Python 爬虫，要符合公司规范，结果保存到文件</p>
+              </div>
+            </div>
+            <div class="chat-message" data-sender="todo" style="display:none">
+              <div class="chat-avatar" style="background:#2A7B9B">📋</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#2A7B9B">TodoList</span>
+                <p>我先给代理注入 write_todos 工具，让它能把这个任务拆成：① 了解需求 ② 写代码 ③ 保存文件 ④ 验证结果</p>
+              </div>
+            </div>
+            <div class="chat-message" data-sender="memory" style="display:none">
+              <div class="chat-avatar" style="background:#3A8BAB">🧠</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#3A8BAB">Memory</span>
+                <p>我从 AGENTS.md 读到了：公司规范要求用 requests 库、加 retry 逻辑、注释用中文。已注入 system prompt ✓</p>
+              </div>
+            </div>
+            <div class="chat-message" data-sender="skills" style="display:none">
+              <div class="chat-avatar" style="background:#D94F30">⚡</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#D94F30">Skills</span>
+                <p>我找到了一个"爬虫最佳实践"技能，先注入元数据。如果代理需要详细内容，我再按需展开。</p>
+              </div>
+            </div>
+            <div class="chat-message" data-sender="fs" style="display:none">
+              <div class="chat-avatar" style="background:#C44020">📁</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#C44020">Filesystem</span>
+                <p>我给代理准备好了 write_file、read_file 工具，绑定到 ./workspace 目录。代理可以直接把代码写到文件里。</p>
+              </div>
+            </div>
+            <div class="chat-message" data-sender="sub" style="display:none">
+              <div class="chat-avatar" style="background:#7B6DAA">🤖</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#7B6DAA">SubAgent</span>
+                <p>如果代理觉得"测试爬虫"可以独立完成，它可以用 task 工具派一个子代理去做，不污染主线程上下文。</p>
+              </div>
+            </div>
+            <div class="chat-message" data-sender="sum" style="display:none">
+              <div class="chat-avatar" style="background:#5a4f80">🗜️</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#5a4f80">Summarization</span>
+                <p>我在后台监控 token 用量。如果对话太长，我会自动压缩旧消息，确保代理不会因为上下文溢出而崩溃。</p>
+              </div>
+            </div>
+            <div class="chat-message" data-sender="patch" style="display:none">
+              <div class="chat-avatar" style="background:#3a3a5a">🔧</div>
+              <div class="chat-bubble">
+                <span class="chat-sender" style="color:#3a3a5a">PatchToolCalls</span>
+                <p>好了，消息准备完毕。我最后检查一遍——没有悬空的工具调用。可以发给 LLM 了 ✓</p>
+              </div>
+            </div>
+          </div>
+          <div class="chat-typing" id="chat-mw-typing" style="display:none">
+            <div class="chat-avatar" style="background:#2A7B9B">?</div>
+            <div class="chat-typing-dots">
+              <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+            </div>
+          </div>
+          <div class="chat-controls">
+            <button class="btn-primary" onclick="playChatNext_chat_mw()">下一条</button>
+            <button class="btn-primary" onclick="playChatAll_chat_mw()">全部播放</button>
+            <button class="btn-secondary" onclick="resetChat_chat_mw()">重播</button>
+            <span class="chat-progress" id="chat-mw-progress">0 / 8 条消息</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: 代码翻译 - SummarizationMiddleware -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">上下文压缩：最精妙的容错设计</h2>
+        <p>
+          <span class="term" data-definition="上下文窗口（Context Window）是 LLM 一次能「看到」的最大文本量，超过这个限制模型就会报错或截断。就像一张桌子——桌子只有这么大，放不下更多东西了。">上下文窗口</span>
+          是所有长任务代理的天花板。SummarizationMiddleware 的处理逻辑是这样的：
+        </p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">summarization.py（核心逻辑）</span>
+            <pre><code><span class="code-keyword">async def</span> <span class="code-function">__call__</span>(self, messages, model, **kw):
+    <span class="code-comment"># 1. 估算当前 token 总量</span>
+    tokens = <span class="code-function">count_tokens</span>(messages)
+
+    <span class="code-keyword">if</span> tokens &lt; self.trigger_threshold:
+        <span class="code-comment"># 不需要压缩，直接调用模型</span>
+        <span class="code-keyword">try</span>:
+            <span class="code-keyword">return await</span> model.<span class="code-function">ainvoke</span>(messages)
+        <span class="code-keyword">except</span> ContextOverflowError:
+            <span class="code-comment"># 溢出了？回退到压缩路径</span>
+            <span class="code-keyword">pass</span>
+
+    <span class="code-comment"># 2. 截断旧工具参数</span>
+    messages = <span class="code-function">truncate_old_tool_args</span>(messages)
+
+    <span class="code-comment"># 3. 把旧消息卸载到后端文件</span>
+    <span class="code-keyword">await</span> self.backend.<span class="code-function">write</span>(<span class="code-string">"history.md"</span>, old_msgs)
+
+    <span class="code-comment"># 4. 对历史做摘要，重试</span>
+    summary = <span class="code-keyword">await</span> <span class="code-function">summarize</span>(old_msgs)
+    <span class="code-keyword">return await</span> model.<span class="code-function">ainvoke</span>([summary] + recent)</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">每次调用模型前，先数一数消息有多少 token</p>
+              <p class="tl">如果还没超过阈值，直接调用模型</p>
+              <p class="tl">但如果模型报了"上下文溢出"错误，不崩溃——进入压缩路径</p>
+              <p class="tl">第一步：把旧工具调用的参数截短（它们通常很长但不重要）</p>
+              <p class="tl">第二步：把更旧的消息"卸载"到后端文件里存档</p>
+              <p class="tl">第三步：用 AI 对历史消息做一个摘要</p>
+              <p class="tl">第四步：用摘要替代原始历史，重新调用模型——问题解决了</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-warning animate-in">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-content">
+            <strong class="callout-title">这是工程容错，不是魔法</strong>
+            <p>压缩会损失一些细节。如果你的任务对历史细节要求极高，应该主动用文件系统工具把关键信息写入文件，而不是依赖压缩来保留它。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Quiz -->
+      <section class="screen animate-in" id="quiz-m3">
+        <h2 class="screen-heading">🧩 检验一下</h2>
+        <div class="quiz-container">
+          <div class="quiz-title">模块 03 · 中间件测验</div>
+
+          <div class="quiz-question-block" data-correct="b"
+               data-correct-msg="对！MemoryMiddleware 必须在 FilesystemMiddleware 之前，因为记忆注入影响 system prompt 的构建，而文件系统工具是在 system prompt 构建完成后才绑定的。"
+               data-wrong-msg="想想看——记忆注入（MemoryMiddleware）和文件系统工具注入（FilesystemMiddleware）哪个应该先发生？记忆影响 system prompt，所以它必须更早。">
+            <h3 class="quiz-question">你发现代理在执行文件操作时，没有遵循 AGENTS.md 里写的"文件名必须用小写"规范。最可能的原因是什么？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>FilesystemMiddleware 有 bug，忽略了文件名规范</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>MemoryMiddleware 没有正确加载 AGENTS.md，导致规范没有注入 system prompt</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>LangGraph 的 checkpointer 覆盖了 system prompt</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>模型不支持中文指令</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="c"
+               data-correct-msg="正确！PatchToolCallsMiddleware 专门处理「悬空工具调用」——当 AIMessage 里有 tool_calls 但后续没有对应 ToolMessage 时，它会补入一条「已取消」的 ToolMessage 来修复状态不一致。"
+               data-wrong-msg="不对。「悬空工具调用」是指 AIMessage 里有 tool_calls 但没有对应的 ToolMessage 响应，这会导致消息序列不一致。PatchToolCallsMiddleware 专门处理这个问题。">
+            <h3 class="quiz-question">在流式交互场景中，用户在代理调用工具的过程中发送了新消息，导致消息序列出现了不一致。哪个中间件负责修复这个问题？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>SummarizationMiddleware，它会重新整理消息历史</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>MemoryMiddleware，它会从 AGENTS.md 重新加载状态</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>PatchToolCallsMiddleware，它会补入「已取消」的 ToolMessage</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>LangGraph 的 checkpointer 会自动回滚到上一个检查点</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-actions">
+            <button class="btn-primary" onclick="checkQuiz('quiz-m3')">提交答案</button>
+            <button class="btn-secondary" onclick="resetQuiz('quiz-m3')">重新作答</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <script>
+    // Defer until main JS block has run (which defines initChat, etc.)
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.initChat) initChat('chat_mw');
+      if (window._initTooltips) window._initTooltips();
+      if (window._observeAnimations) window._observeAnimations();
+      if (window._setupStagger) window._setupStagger();
+    });
+    </script>
+  </div>
+</section>
+
+<section class="module" id="module-4" style="background: var(--color-bg);">
+  <div class="module-content">
+    <div class="module-header animate-in">
+      <span class="module-number">04</span>
+      <h1 class="module-title">后端抽象：上下文住在哪里</h1>
+      <p class="module-subtitle">DeepAgent 最独特的工程设计——把"存储"从"运行"中解耦</p>
+    </div>
+    <div id="module-4-body">
+
+      <!-- Screen 1: 后端是什么 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">上下文住在哪里？这是个大问题</h2>
+        <p>
+          过往的代理架构里，"文件操作"要么直接操作本地文件系统，要么根本不存在。DeepAgent 做了一件过往架构完全没有做到的事：
+          把所有的"上下文存储"抽象为统一的
+          <span class="term" data-definition="BackendProtocol 是 DeepAgent 定义的一个「接口规范」，规定了所有后端必须实现的方法：read（读文件）、write（写文件）、edit（编辑文件）、ls（列目录）、glob（匹配文件名）、grep（搜索内容）。就像电源插座的标准——不管是哪个品牌的插头，只要符合标准就能用。">BackendProtocol</span>
+          接口。
+        </p>
+        <p>这个设计的深意：<strong>把"上下文在哪里"从"代理怎么运行"中解耦出来</strong>。你可以在不改变代理逻辑的情况下，把存储从内存换成数据库，从本地换成云端沙箱。</p>
+
+        <div class="callout callout-accent animate-in">
+          <div class="callout-icon">🔌</div>
+          <div class="callout-content">
+            <strong class="callout-title">就像 USB 接口</strong>
+            <p>不管你插的是 U 盘、硬盘还是手机，USB 接口都一样。BackendProtocol 就是代理的"USB 接口"——不管底层存储是什么，代理用同样的方式读写文件。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: 四种后端 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">四种后端，四种"住所"</h2>
+        <p>点击每张卡片，了解它适合什么场景：</p>
+
+        <div class="backend-cards stagger-children animate-in">
+          <div class="backend-card animate-in" style="border-top-color: var(--color-actor-1);" onclick="toggleBackend(this)">
+            <div class="backend-name">StateBackend</div>
+            <div class="backend-tag" style="background: var(--color-accent-light); color: var(--color-accent)">线程内有效</div>
+            <div class="backend-desc">文件存在 LangGraph 的 agent state 里，每步自动 checkpoint，线程内持续有效</div>
+            <div class="backend-detail">
+              <strong>适合：</strong>开发调试、单次任务、不需要跨会话持久化的场景<br>
+              <strong>注意：</strong>数据不跨 thread，重启进程后丢失<br>
+              <strong>优点：</strong>零配置，开箱即用，与 LangGraph 状态天然集成
+            </div>
+          </div>
+          <div class="backend-card animate-in" style="border-top-color: var(--color-actor-2);" onclick="toggleBackend(this)">
+            <div class="backend-name">FilesystemBackend</div>
+            <div class="backend-tag" style="background: #FDEEE9; color: var(--color-actor-2)">本地文件</div>
+            <div class="backend-desc">直接读写本地文件系统，代理可以访问真实的文件和目录</div>
+            <div class="backend-detail">
+              <strong>适合：</strong>本地开发、CLI 工具、需要访问真实文件的场景<br>
+              <strong>⚠️ 警告：</strong>官方明确不推荐用于生产 HTTP 服务——代理可以读取任何可访问文件，包括 .env 和密钥<br>
+              <strong>建议：</strong>设置 virtual_mode=True 启用路径护栏（0.5.0 后将成为默认值）
+            </div>
+          </div>
+          <div class="backend-card animate-in" style="border-top-color: var(--color-actor-3);" onclick="toggleBackend(this)">
+            <div class="backend-name">StoreBackend</div>
+            <div class="backend-tag" style="background: var(--color-info-light); color: var(--color-info)">跨线程持久</div>
+            <div class="backend-desc">基于 LangGraph 的 BaseStore，跨线程、跨会话持久化文件</div>
+            <div class="backend-detail">
+              <strong>适合：</strong>需要跨对话保留资产（技能、记忆、产物库）的生产场景<br>
+              <strong>安全：</strong>对 namespace 做严格字符集校验，拒绝 * ? [] {} 等通配符，防止注入攻击<br>
+              <strong>注意：</strong>0.5.0 版本将强制要求显式配置 namespace
+            </div>
+          </div>
+          <div class="backend-card animate-in" style="border-top-color: var(--color-actor-5);" onclick="toggleBackend(this)">
+            <div class="backend-name">CompositeBackend</div>
+            <div class="backend-tag" style="background: var(--color-success-light); color: var(--color-success)">路径路由</div>
+            <div class="backend-desc">按路径前缀路由到不同后端，例如 /memories/ 走持久化，其他走 state</div>
+            <div class="backend-detail">
+              <strong>适合：</strong>需要混合存储策略的复杂场景<br>
+              <strong>示例：</strong>/memories/ → StoreBackend（持久），/tmp/ → StateBackend（临时）<br>
+              <strong>特性：</strong>支持最长前缀匹配，根目录聚合展示所有后端的文件
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: 代码翻译 - BackendProtocol -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">后端协议：统一接口长什么样？</h2>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">backends/protocol.py</span>
+            <pre><code><span class="code-keyword">class</span> <span class="code-function">BackendProtocol</span>(<span class="code-function">Protocol</span>):
+    <span class="code-keyword">async def</span> <span class="code-function">read</span>(self, path: <span class="code-function">str</span>) -> <span class="code-function">FileData</span>: ...
+    <span class="code-keyword">async def</span> <span class="code-function">write</span>(self, path: <span class="code-function">str</span>, content: <span class="code-function">str</span>) -> <span class="code-keyword">None</span>: ...
+    <span class="code-keyword">async def</span> <span class="code-function">edit</span>(self, path: <span class="code-function">str</span>, old: <span class="code-function">str</span>, new: <span class="code-function">str</span>) -> <span class="code-keyword">None</span>: ...
+    <span class="code-keyword">async def</span> <span class="code-function">ls</span>(self, path: <span class="code-function">str</span>) -> <span class="code-function">list</span>[<span class="code-function">str</span>]: ...
+    <span class="code-keyword">async def</span> <span class="code-function">glob</span>(self, pattern: <span class="code-function">str</span>) -> <span class="code-function">list</span>[<span class="code-function">str</span>]: ...
+    <span class="code-keyword">async def</span> <span class="code-function">grep</span>(self, pattern: <span class="code-function">str</span>, path: <span class="code-function">str</span>) -> <span class="code-function">list</span>[<span class="code-function">str</span>]: ...
+
+<span class="code-keyword">class</span> <span class="code-function">SandboxBackendProtocol</span>(<span class="code-function">BackendProtocol</span>, <span class="code-function">Protocol</span>):
+    <span class="code-keyword">async def</span> <span class="code-function">execute</span>(self, cmd: <span class="code-function">str</span>, timeout: <span class="code-function">int</span> = <span class="code-number">30</span>) -> <span class="code-function">str</span>: ...</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">BackendProtocol 是一个「接口规范」，规定所有后端必须实现这些方法</p>
+              <p class="tl">read：读取一个文件的内容</p>
+              <p class="tl">write：把内容写入一个文件</p>
+              <p class="tl">edit：把文件里的某段旧内容替换成新内容</p>
+              <p class="tl">ls：列出某个目录下的所有文件</p>
+              <p class="tl">glob：用通配符模式匹配文件名（如 *.py）</p>
+              <p class="tl">grep：在文件里搜索包含某个关键词的行</p>
+              <p class="tl">SandboxBackendProtocol 在此基础上增加了 execute——可以在沙箱里执行 shell 命令</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-info animate-in">
+          <div class="callout-icon">🔒</div>
+          <div class="callout-content">
+            <strong class="callout-title">安全哲学：边界在工具层，不在模型层</strong>
+            <p>DeepAgent 的官方原则是 "Trust the LLM"——信任模型，但把安全边界放在工具层和后端层。如果你不想让代理访问某个路径，就在后端配置路径护栏；如果需要人工审批，就加 HumanInTheLoopMiddleware。安全是工程问题，不是提示词问题。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Quiz -->
+      <section class="screen animate-in" id="quiz-m4">
+        <h2 class="screen-heading">🧩 检验一下</h2>
+        <div class="quiz-container">
+          <div class="quiz-title">模块 04 · 后端架构测验</div>
+
+          <div class="quiz-question-block" data-correct="c"
+               data-correct-msg="正确！FilesystemBackend 官方明确警告不适合生产 HTTP 服务，因为代理可以读取任何可访问文件（包括密钥）。生产环境应使用 StoreBackend 或 SandboxBackend，并配合 HITL 中间件。"
+               data-wrong-msg="再想想——FilesystemBackend 的官方文档里有什么安全警告？它赋予代理读取任何可访问文件的能力，包括 .env 和密钥文件。">
+            <h3 class="quiz-question">你要把 DeepAgent 部署为一个对外的 HTTP API 服务，让用户通过接口调用代理处理文件。你应该用哪种后端？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>FilesystemBackend，因为它最简单，直接读写文件</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>StateBackend，因为它不需要配置</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>StoreBackend 或 SandboxBackend，并配合 HITL 中间件做人工审批</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>CompositeBackend，因为它支持路径路由</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="a"
+               data-correct-msg="对！CompositeBackend 按路径前缀路由到不同后端，正好适合这种「部分持久化、部分临时」的混合需求。"
+               data-wrong-msg="想想哪种后端支持「按路径前缀路由到不同后端」——这正是 CompositeBackend 的核心功能。">
+            <h3 class="quiz-question">你的代理需要把用户的「技能文件」跨会话持久保存，但把「临时工作文件」只保留在当前对话中。最合适的后端配置是？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>CompositeBackend：/skills/ 路径走 StoreBackend，其他路径走 StateBackend</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>两个独立的 FilesystemBackend，分别指向不同目录</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>只用 StoreBackend，所有文件都持久化</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>只用 StateBackend，在 AGENTS.md 里写规则区分</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-actions">
+            <button class="btn-primary" onclick="checkQuiz('quiz-m4')">提交答案</button>
+            <button class="btn-secondary" onclick="resetQuiz('quiz-m4')">重新作答</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</section>
+
+<section class="module" id="module-5" style="background: var(--color-bg-warm);">
+  <div class="module-content">
+    <div class="module-header animate-in">
+      <span class="module-number">05</span>
+      <h1 class="module-title">子代理与记忆系统</h1>
+      <p class="module-subtitle">让代理"分身"去做子任务，让知识跨越对话边界</p>
+    </div>
+    <div id="module-5-body">
+
+      <!-- Screen 1: 为什么需要子代理 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">一个代理不够用时，怎么办？</h2>
+        <p>
+          想象你是一个项目经理，接到一个大任务：「帮我分析竞品、写报告、发邮件给团队」。你不会自己一件件做——你会把任务分配给不同的人。
+          DeepAgent 的
+          <span class="term" data-definition="SubAgentMiddleware 是 DeepAgent 的第五层中间件，它让主代理可以动态创建子代理来并行处理子任务。子代理有独立的上下文、工具集和后端，完成后把结果汇报给主代理。">SubAgentMiddleware</span>
+          就是这个「项目经理」机制。
+        </p>
+
+        <div class="flow-diagram animate-in" id="subagent-flow">
+          <div class="flow-row">
+            <div class="flow-node flow-node-primary">主代理<br><small>接收任务</small></div>
+          </div>
+          <div class="flow-row flow-row-split">
+            <div class="flow-arrow flow-arrow-down">↙</div>
+            <div class="flow-arrow flow-arrow-down">↓</div>
+            <div class="flow-arrow flow-arrow-down">↘</div>
+          </div>
+          <div class="flow-row flow-row-3">
+            <div class="flow-node flow-node-secondary">子代理 A<br><small>竞品分析</small></div>
+            <div class="flow-node flow-node-secondary">子代理 B<br><small>数据处理</small></div>
+            <div class="flow-node flow-node-secondary">子代理 C<br><small>报告撰写</small></div>
+          </div>
+          <div class="flow-row flow-row-split">
+            <div class="flow-arrow flow-arrow-up">↗</div>
+            <div class="flow-arrow flow-arrow-up">↑</div>
+            <div class="flow-arrow flow-arrow-up">↖</div>
+          </div>
+          <div class="flow-row">
+            <div class="flow-node flow-node-primary">主代理<br><small>汇总结果</small></div>
+          </div>
+        </div>
+
+        <div class="callout callout-accent animate-in">
+          <div class="callout-icon">⚡</div>
+          <div class="callout-content">
+            <strong class="callout-title">并行 vs 串行</strong>
+            <p>传统代理只能串行执行工具调用：先做 A，再做 B，再做 C。SubAgentMiddleware 让主代理可以同时派出多个子代理并行工作，大幅缩短复杂任务的完成时间。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: 子代理的隔离性 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">子代理的关键特性：隔离与继承</h2>
+
+        <div class="comparison-table animate-in">
+          <div class="comparison-header">
+            <div class="comparison-col-header">特性</div>
+            <div class="comparison-col-header">子代理的行为</div>
+            <div class="comparison-col-header">为什么这样设计</div>
+          </div>
+          <div class="comparison-row">
+            <div class="comparison-cell"><strong>上下文</strong></div>
+            <div class="comparison-cell">独立的 thread_id，不共享主代理的对话历史</div>
+            <div class="comparison-cell">防止子任务的噪音污染主代理的上下文窗口</div>
+          </div>
+          <div class="comparison-row">
+            <div class="comparison-cell"><strong>工具集</strong></div>
+            <div class="comparison-cell">可以配置不同的工具子集</div>
+            <div class="comparison-cell">最小权限原则——子代理只拿它需要的工具</div>
+          </div>
+          <div class="comparison-row">
+            <div class="comparison-cell"><strong>后端</strong></div>
+            <div class="comparison-cell">可以继承主代理的后端，也可以独立配置</div>
+            <div class="comparison-cell">灵活共享文件资产，同时保持隔离</div>
+          </div>
+          <div class="comparison-row">
+            <div class="comparison-cell"><strong>中间件</strong></div>
+            <div class="comparison-cell">子代理有自己的中间件栈</div>
+            <div class="comparison-cell">子代理也可以有 TodoList、Memory 等能力</div>
+          </div>
+          <div class="comparison-row">
+            <div class="comparison-cell"><strong>结果返回</strong></div>
+            <div class="comparison-cell">通过工具调用结果返回给主代理</div>
+            <div class="comparison-cell">主代理可以基于子代理结果继续推理</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: 记忆系统 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">记忆系统：代理如何「记住」东西</h2>
+        <p>
+          DeepAgent 的记忆不是靠「把所有历史塞进 prompt」——那会很快撑爆上下文窗口。它用的是
+          <span class="term" data-definition="MemoryMiddleware 是 DeepAgent 的第二层中间件，它在每次对话开始时从后端读取记忆文件（默认是 /memories/core.md），注入到系统提示词中；在对话结束时，让模型决定是否更新记忆文件。">MemoryMiddleware</span>
+          ——一种「选择性持久化」机制。
+        </p>
+
+        <div class="memory-flow animate-in">
+          <div class="memory-step">
+            <div class="memory-step-icon">📖</div>
+            <div class="memory-step-content">
+              <strong>对话开始</strong>
+              <p>从后端读取 <code>/memories/core.md</code>，注入系统提示词</p>
+            </div>
+          </div>
+          <div class="memory-arrow">→</div>
+          <div class="memory-step">
+            <div class="memory-step-icon">🤔</div>
+            <div class="memory-step-content">
+              <strong>对话进行中</strong>
+              <p>代理正常工作，积累新的信息和上下文</p>
+            </div>
+          </div>
+          <div class="memory-arrow">→</div>
+          <div class="memory-step">
+            <div class="memory-step-icon">✍️</div>
+            <div class="memory-step-content">
+              <strong>对话结束</strong>
+              <p>模型决定哪些信息值得写入记忆文件，更新 <code>/memories/core.md</code></p>
+            </div>
+          </div>
+          <div class="memory-arrow">→</div>
+          <div class="memory-step">
+            <div class="memory-step-icon">🔄</div>
+            <div class="memory-step-content">
+              <strong>下次对话</strong>
+              <p>记忆被读取，代理「记得」上次的重要信息</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-info animate-in">
+          <div class="callout-icon">🧠</div>
+          <div class="callout-content">
+            <strong class="callout-title">记忆 vs 历史：本质区别</strong>
+            <p>传统 RAG 或对话历史是「把所有东西都存下来」，查询时再检索。DeepAgent 的记忆是「让模型自己决定什么值得记」——这更接近人类的记忆方式：不是录像机，而是有选择地提炼和保留重要信息。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: AGENTS.md 系统 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">AGENTS.md：代理的「工作手册」</h2>
+        <p>
+          DeepAgent 借鉴了 Anthropic Claude 的 CLAUDE.md 设计，引入了
+          <span class="term" data-definition="AGENTS.md 是存储在后端根目录的一个 Markdown 文件，代理在每次任务开始时会读取它，作为「工作规范」。它可以包含：工作流程、工具使用规则、输出格式要求、安全限制等。">AGENTS.md</span>
+          系统。这是一个存储在后端的 Markdown 文件，代理每次启动时都会读取它。
+        </p>
+
+        <div class="translation-block animate-in">
+          <div class="translation-code">
+            <span class="translation-label">AGENTS.md 示例</span>
+            <pre><code><span class="code-comment"># 工作规范</span>
+
+<span class="code-comment">## 文件组织</span>
+- 所有代码文件放在 /workspace/src/
+- 测试文件放在 /workspace/tests/
+- 不要修改 /workspace/config/ 下的文件
+
+<span class="code-comment">## 输出格式</span>
+- 报告必须包含：摘要、详细分析、结论
+- 代码必须有注释
+
+<span class="code-comment">## 安全规则</span>
+- 不要读取 .env 文件
+- 不要执行 rm -rf 命令</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">PLAIN ENGLISH</span>
+            <div class="translation-lines">
+              <p class="tl">AGENTS.md 就像给新员工的「入职手册」</p>
+              <p class="tl">告诉代理：文件应该放在哪里</p>
+              <p class="tl">告诉代理：输出应该是什么格式</p>
+              <p class="tl">告诉代理：哪些事情不能做</p>
+              <p class="tl">这些规则不是写在代码里的，而是写在文件里的——可以随时修改，不需要重新部署代理</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-success animate-in">
+          <div class="callout-icon">💡</div>
+          <div class="callout-content">
+            <strong class="callout-title">「软配置」vs「硬编码」</strong>
+            <p>传统代理的行为规则写在系统提示词里（硬编码），修改需要改代码。AGENTS.md 是「软配置」——存在后端里，可以被代理自己读取和更新，甚至可以让代理根据任务需要自动调整自己的工作规范。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 5: Quiz -->
+      <section class="screen animate-in" id="quiz-m5">
+        <h2 class="screen-heading">🧩 检验一下</h2>
+        <div class="quiz-container">
+          <div class="quiz-title">模块 05 · 子代理与记忆测验</div>
+
+          <div class="quiz-question-block" data-correct="b"
+               data-correct-msg="正确！子代理有独立的 thread_id，不共享主代理的对话历史。这样设计是为了防止子任务的噪音污染主代理的上下文窗口。"
+               data-wrong-msg="再想想——子代理的「隔离性」体现在哪里？它有独立的 thread_id，不共享主代理的对话历史。">
+            <h3 class="quiz-question">关于 SubAgentMiddleware 创建的子代理，以下哪个描述是正确的？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>子代理共享主代理的完整对话历史，这样它能了解完整背景</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>子代理有独立的 thread_id，不共享主代理的对话历史</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>子代理只能串行执行，不能并行</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>子代理不能有自己的中间件栈</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="c"
+               data-correct-msg="对！MemoryMiddleware 让模型自己决定什么值得记——这是「选择性持久化」，而不是把所有历史都存下来。"
+               data-wrong-msg="想想 MemoryMiddleware 的核心设计理念——它不是录像机，而是让模型自己决定什么值得记。">
+            <h3 class="quiz-question">DeepAgent 的 MemoryMiddleware 与传统「把所有对话历史存入数据库再检索」的方式，最本质的区别是什么？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>MemoryMiddleware 使用向量数据库，检索更快</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>MemoryMiddleware 把所有历史都存下来，但压缩了格式</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>MemoryMiddleware 让模型自己决定什么值得记，是「选择性持久化」</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>MemoryMiddleware 只记录工具调用结果，不记录对话内容</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-actions">
+            <button class="btn-primary" onclick="checkQuiz('quiz-m5')">提交答案</button>
+            <button class="btn-secondary" onclick="resetQuiz('quiz-m5')">重新作答</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</section>
+
+<section class="module" id="module-6" style="background: var(--color-bg);">
+  <div class="module-content">
+    <div class="module-header animate-in">
+      <span class="module-number">06</span>
+      <h1 class="module-title">与过往架构的本质差异</h1>
+      <p class="module-subtitle">ReAct → create_agent → DeepAgent：三代架构的演进逻辑</p>
+    </div>
+    <div id="module-6-body">
+
+      <!-- Screen 1: 三代架构演进 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">代理架构的三次进化</h2>
+        <p>要理解 DeepAgent 的突破，先要看清楚它站在什么样的历史肩膀上。代理架构经历了三代演进，每一代都在解决上一代的核心痛点。</p>
+
+        <div class="evolution-timeline animate-in">
+          <div class="evo-item">
+            <div class="evo-badge evo-gen1">第一代</div>
+            <div class="evo-content">
+              <div class="evo-title">ReAct / 单步工具调用</div>
+              <div class="evo-period">2022–2023</div>
+              <div class="evo-desc">代表：LangChain AgentExecutor、OpenAI Function Calling</div>
+              <div class="evo-pain">
+                <strong>核心痛点：</strong>每次只能调用一个工具，没有状态管理，没有记忆，任务失败无法恢复，上下文窗口一满就崩溃
+              </div>
+            </div>
+          </div>
+          <div class="evo-connector">↓</div>
+          <div class="evo-item">
+            <div class="evo-badge evo-gen2">第二代</div>
+            <div class="evo-content">
+              <div class="evo-title">有状态图 / 多步规划</div>
+              <div class="evo-period">2023–2024</div>
+              <div class="evo-desc">代表：LangGraph、AutoGen、CrewAI</div>
+              <div class="evo-pain">
+                <strong>核心痛点：</strong>有了状态和多步规划，但上下文管理仍靠手工，没有统一的存储抽象，多代理协作需要大量胶水代码，技能/记忆无法跨会话持久化
+              </div>
+            </div>
+          </div>
+          <div class="evo-connector">↓</div>
+          <div class="evo-item">
+            <div class="evo-badge evo-gen3">第三代</div>
+            <div class="evo-content">
+              <div class="evo-title">中间件化 / 后端抽象</div>
+              <div class="evo-period">2024–至今</div>
+              <div class="evo-desc">代表：LangChain DeepAgent（deepagents 0.4.x）</div>
+              <div class="evo-pain">
+                <strong>核心突破：</strong>七层中间件栈 + BackendProtocol 抽象 + 子代理并行 + 选择性记忆持久化
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 2: 逐维度对比 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">逐维度对比：DeepAgent vs 过往架构</h2>
+
+        <div class="big-comparison animate-in">
+          <div class="bc-header">
+            <div class="bc-dim">维度</div>
+            <div class="bc-old">传统代理（ReAct/LangGraph）</div>
+            <div class="bc-new">DeepAgent</div>
+          </div>
+
+          <div class="bc-row">
+            <div class="bc-dim"><strong>上下文管理</strong></div>
+            <div class="bc-old bc-bad">手动截断或摘要，容易丢失关键信息；上下文窗口满了就崩溃</div>
+            <div class="bc-new bc-good">SummarizationMiddleware 自动压缩历史；PatchToolCallsMiddleware 修复截断的工具调用</div>
+          </div>
+          <div class="bc-row">
+            <div class="bc-dim"><strong>存储抽象</strong></div>
+            <div class="bc-old bc-bad">直接操作文件系统或内存，存储方式与代理逻辑耦合</div>
+            <div class="bc-new bc-good">BackendProtocol 统一接口，可热插拔替换存储后端，不改代理逻辑</div>
+          </div>
+          <div class="bc-row">
+            <div class="bc-dim"><strong>记忆持久化</strong></div>
+            <div class="bc-old bc-bad">要么全存（撑爆上下文），要么全不存（每次从零开始）</div>
+            <div class="bc-new bc-good">MemoryMiddleware 选择性持久化：模型自己决定什么值得记，写入 /memories/core.md</div>
+          </div>
+          <div class="bc-row">
+            <div class="bc-dim"><strong>技能复用</strong></div>
+            <div class="bc-old bc-bad">工具写死在代码里，换个任务要改代码重新部署</div>
+            <div class="bc-new bc-good">SkillsMiddleware：技能存在后端文件里，代理可以动态加载、创建、修改技能</div>
+          </div>
+          <div class="bc-row">
+            <div class="bc-dim"><strong>任务规划</strong></div>
+            <div class="bc-old bc-bad">隐式规划（在 prompt 里），无法追踪进度，失败后不知道做到哪一步</div>
+            <div class="bc-new bc-good">TodoListMiddleware：显式 TODO 文件，每步更新状态，可恢复、可审计</div>
+          </div>
+          <div class="bc-row">
+            <div class="bc-dim"><strong>多代理协作</strong></div>
+            <div class="bc-old bc-bad">需要大量胶水代码，子代理间通信复杂，上下文隔离困难</div>
+            <div class="bc-new bc-good">SubAgentMiddleware：一行代码创建子代理，自动隔离上下文，并行执行</div>
+          </div>
+          <div class="bc-row">
+            <div class="bc-dim"><strong>行为配置</strong></div>
+            <div class="bc-old bc-bad">规则硬编码在系统提示词里，修改需要改代码重新部署</div>
+            <div class="bc-new bc-good">AGENTS.md 软配置：存在后端，代理自己读取，可动态修改，无需重新部署</div>
+          </div>
+          <div class="bc-row">
+            <div class="bc-dim"><strong>人工介入</strong></div>
+            <div class="bc-old bc-bad">要么全自动（无法干预），要么全手动（失去自动化价值）</div>
+            <div class="bc-new bc-good">HumanInTheLoopMiddleware：精确控制哪些操作需要人工审批，其余全自动</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: 最核心的架构突破 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">最核心的突破：「关注点分离」</h2>
+        <p>
+          如果用一句话概括 DeepAgent 相对于过往架构最本质的进步，那就是：
+          <strong>把「代理做什么」和「代理怎么做」彻底分离了</strong>。
+        </p>
+
+        <div class="insight-cards animate-in stagger-children">
+          <div class="insight-card animate-in">
+            <div class="insight-icon">🧩</div>
+            <div class="insight-title">中间件 = 能力的「插件化」</div>
+            <div class="insight-body">
+              过往架构把「记忆」「规划」「工具调用」混在一起，改一个功能可能影响其他功能。
+              DeepAgent 的七层中间件把每个能力独立封装——你可以单独开关某个中间件，不影响其他层。
+            </div>
+          </div>
+          <div class="insight-card animate-in">
+            <div class="insight-icon">🔌</div>
+            <div class="insight-title">后端 = 存储的「标准化接口」</div>
+            <div class="insight-body">
+              过往架构的存储方式与代理逻辑耦合，换存储就要改代码。
+              BackendProtocol 让存储变成可插拔的组件——开发时用 StateBackend，生产时换 StoreBackend，代理代码一行不改。
+            </div>
+          </div>
+          <div class="insight-card animate-in">
+            <div class="insight-icon">📁</div>
+            <div class="insight-title">文件 = 代理的「外部大脑」</div>
+            <div class="insight-body">
+              过往架构的代理只有「当前上下文」这一个大脑。
+              DeepAgent 让代理把知识、技能、记忆、规划都外化到文件系统——上下文窗口只是「工作记忆」，文件系统才是「长期记忆」。
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-accent animate-in">
+          <div class="callout-icon">🎯</div>
+          <div class="callout-content">
+            <strong class="callout-title">一句话总结</strong>
+            <p>过往架构是「把所有东西塞进 prompt」；DeepAgent 是「把所有东西外化到文件，按需读取」。这个转变，让代理从「短期记忆的工具」变成了「有长期记忆的助手」。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: 局限性与未来 -->
+      <section class="screen animate-in">
+        <h2 class="screen-heading">DeepAgent 的局限性与未来方向</h2>
+        <p>任何架构都有权衡。DeepAgent 也不例外——了解它的局限性，才能在正确的场景用正确的工具。</p>
+
+        <div class="limit-cards animate-in stagger-children">
+          <div class="limit-card animate-in">
+            <div class="limit-icon">⚠️</div>
+            <div class="limit-title">文件 I/O 开销</div>
+            <div class="limit-body">把上下文外化到文件意味着每步都有文件读写。对于简单任务，这个开销可能比直接用 prompt 更大。</div>
+          </div>
+          <div class="limit-card animate-in">
+            <div class="limit-icon">⚠️</div>
+            <div class="limit-title">FilesystemBackend 安全风险</div>
+            <div class="limit-body">官方明确警告：FilesystemBackend 不适合生产 HTTP 服务。代理可以读取任何可访问文件，包括密钥和配置文件。</div>
+          </div>
+          <div class="limit-card animate-in">
+            <div class="limit-icon">⚠️</div>
+            <div class="limit-title">版本稳定性</div>
+            <div class="limit-body">0.4.x 版本仍在快速迭代，0.5.0 将有 breaking changes（如强制 namespace 配置）。生产使用需关注版本升级。</div>
+          </div>
+          <div class="limit-card animate-in">
+            <div class="limit-icon">🔮</div>
+            <div class="limit-title">未来方向</div>
+            <div class="limit-body">官方路线图包括：更强的沙箱安全、更丰富的 HITL 控制粒度、与 LangGraph Platform 的深度集成、以及更多预置中间件。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 5: 最终 Quiz -->
+      <section class="screen animate-in" id="quiz-m6">
+        <h2 class="screen-heading">🏆 最终挑战</h2>
+        <div class="quiz-container">
+          <div class="quiz-title">模块 06 · 架构对比综合测验</div>
+
+          <div class="quiz-question-block" data-correct="d"
+               data-correct-msg="完全正确！DeepAgent 最核心的突破是「关注点分离」——把能力（中间件）、存储（后端）、行为规范（AGENTS.md）都解耦出来，让代理逻辑本身保持简洁。"
+               data-wrong-msg="再想想——DeepAgent 相对于过往架构，最本质的架构突破是什么？提示：想想「中间件」「后端抽象」「文件外化」这三个设计的共同主题。">
+            <h3 class="quiz-question">以下哪个选项最准确地描述了 DeepAgent 相对于传统 ReAct/LangGraph 代理的最核心架构突破？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>使用了更强大的 LLM 模型，所以效果更好</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>支持并行工具调用，速度更快</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>有更多内置工具，功能更丰富</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>通过中间件栈和后端抽象实现「关注点分离」，把能力、存储、行为规范解耦</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="b"
+               data-correct-msg="对！AGENTS.md 是「软配置」——存在后端文件里，可以随时修改，不需要改代码重新部署。这是 DeepAgent 相对于传统「系统提示词硬编码」的重要改进。"
+               data-wrong-msg="想想 AGENTS.md 的核心价值——它存在哪里？可以怎么修改？和传统系统提示词有什么本质区别？">
+            <h3 class="quiz-question">你的团队需要频繁调整代理的行为规则（比如输出格式、文件组织方式）。DeepAgent 的哪个特性最能解决这个痛点？</h3>
+            <div class="quiz-options">
+              <button class="quiz-option" data-value="a" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>TodoListMiddleware，因为它可以追踪任务进度</span>
+              </button>
+              <button class="quiz-option" data-value="b" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>AGENTS.md 软配置，修改文件即可生效，无需改代码重新部署</span>
+              </button>
+              <button class="quiz-option" data-value="c" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>SummarizationMiddleware，因为它可以压缩历史</span>
+              </button>
+              <button class="quiz-option" data-value="d" onclick="selectOption(this)">
+                <div class="quiz-option-radio"></div>
+                <span>SubAgentMiddleware，因为子代理可以独立配置</span>
+              </button>
+            </div>
+            <div class="quiz-feedback"></div>
+          </div>
+
+          <div class="quiz-actions">
+            <button class="btn-primary" onclick="checkQuiz('quiz-m6')">提交答案</button>
+            <button class="btn-secondary" onclick="resetQuiz('quiz-m6')">重新作答</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 课程结束 -->
+      <section class="screen animate-in course-end">
+        <div class="course-end-inner">
+          <div class="course-end-icon">🎓</div>
+          <h2 class="course-end-title">恭喜完成课程！</h2>
+          <p class="course-end-subtitle">你已经掌握了 LangChain DeepAgent 的核心架构</p>
+          <div class="course-end-recap">
+            <div class="recap-item">✅ 理解了为什么普通代理不够用</div>
+            <div class="recap-item">✅ 掌握了 Agent Harness 三层架构</div>
+            <div class="recap-item">✅ 深入了解七层中间件栈</div>
+            <div class="recap-item">✅ 理解了四种后端的适用场景</div>
+            <div class="recap-item">✅ 学会了子代理与记忆系统</div>
+            <div class="recap-item">✅ 清楚了 DeepAgent 相对过往架构的核心突破</div>
+          </div>
+          <div class="course-end-cta">
+            <a href="https://python.langchain.com/docs/integrations/providers/deepagent/" target="_blank" class="btn-primary" style="text-decoration:none; display:inline-block;">查看官方文档 →</a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     JAVASCRIPT FOUNDATION
+     ============================================================ -->
+<script>
+(function() {
+  'use strict';
+
+  /* ---------- Progress Bar ---------- */
+  const progressBar = document.getElementById('progress-bar');
+  function updateProgress() {
+    const scrollTop = window.scrollY;
+    const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+    progressBar.style.width = pct + '%';
+  }
+  window.addEventListener('scroll', () => requestAnimationFrame(updateProgress), { passive: true });
+
+  /* ---------- Nav Dots ---------- */
+  const navDots = document.querySelectorAll('.nav-dot');
+  const sections = ['hero','module-1','module-2','module-3','module-4','module-5','module-6'];
+
+  navDots.forEach((dot, i) => {
+    dot.addEventListener('click', () => {
+      const el = document.getElementById(sections[i]);
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  function updateNavDots() {
+    const scrollMid = window.scrollY + window.innerHeight / 2;
+    sections.forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+      const dot = navDots[i];
+      if (scrollMid >= top && scrollMid < bottom) {
+        navDots.forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        dot.classList.add('visited');
+      }
+    });
+  }
+  window.addEventListener('scroll', () => requestAnimationFrame(updateNavDots), { passive: true });
+  updateNavDots();
+
+  /* ---------- Keyboard Navigation ---------- */
+  let currentSection = 0;
+  document.addEventListener('keydown', (e) => {
+    if (['INPUT','TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      currentSection = Math.min(currentSection + 1, sections.length - 1);
+      document.getElementById(sections[currentSection])?.scrollIntoView({ behavior: 'smooth' });
+    }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      currentSection = Math.max(currentSection - 1, 0);
+      document.getElementById(sections[currentSection])?.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+
+  /* ---------- Scroll-triggered Animations ---------- */
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+  function observeAnimations() {
+    document.querySelectorAll('.animate-in:not(.visible)').forEach(el => observer.observe(el));
+  }
+  observeAnimations();
+
+  // Re-observe when new content is injected
+  window._observeAnimations = observeAnimations;
+
+  /* ---------- Stagger Setup ---------- */
+  function setupStagger() {
+    document.querySelectorAll('.stagger-children').forEach(parent => {
+      Array.from(parent.children).forEach((child, i) => {
+        child.style.setProperty('--stagger-index', i);
+      });
+    });
+  }
+  window._setupStagger = setupStagger;
+  setupStagger();
+
+  /* ---------- Glossary Tooltips ---------- */
+  let activeTooltip = null;
+
+  function positionTooltip(term, tip) {
+    const rect = term.getBoundingClientRect();
+    const tipWidth = 300;
+    let left = rect.left + rect.width / 2 - tipWidth / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - tipWidth - 8));
+    document.body.appendChild(tip);
+    const tipHeight = tip.offsetHeight;
+    if (rect.top - tipHeight - 8 < 0) {
+      tip.style.top = (rect.bottom + 8) + 'px';
+      tip.classList.add('flip');
+    } else {
+      tip.style.top = (rect.top - tipHeight - 8) + 'px';
+      tip.classList.remove('flip');
+    }
+    tip.style.left = left + 'px';
+  }
+
+  function initTooltips() {
+    document.querySelectorAll('.term:not([data-tip-init])').forEach(term => {
+      term.setAttribute('data-tip-init', '1');
+      const tip = document.createElement('span');
+      tip.className = 'term-tooltip';
+      tip.textContent = term.dataset.definition;
+
+      term.addEventListener('mouseenter', () => {
+        if (activeTooltip && activeTooltip !== tip) { activeTooltip.classList.remove('visible'); activeTooltip.remove(); }
+        positionTooltip(term, tip);
+        requestAnimationFrame(() => tip.classList.add('visible'));
+        activeTooltip = tip;
+      });
+      term.addEventListener('mouseleave', () => {
+        tip.classList.remove('visible');
+        setTimeout(() => { if (!tip.classList.contains('visible')) tip.remove(); }, 150);
+        activeTooltip = null;
+      });
+      term.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (activeTooltip && activeTooltip !== tip) { activeTooltip.classList.remove('visible'); activeTooltip.remove(); }
+        if (tip.classList.contains('visible')) { tip.classList.remove('visible'); tip.remove(); activeTooltip = null; }
+        else { positionTooltip(term, tip); requestAnimationFrame(() => tip.classList.add('visible')); activeTooltip = tip; }
+      });
+    });
+  }
+  window._initTooltips = initTooltips;
+  // Initialize tooltips for all .term elements present at load time
+  initTooltips();
+  document.addEventListener('click', () => {
+    if (activeTooltip) { activeTooltip.classList.remove('visible'); activeTooltip.remove(); activeTooltip = null; }
+  });
+
+  /* ---------- Quiz ---------- */
+  window.selectOption = function(btn) {
+    const block = btn.closest('.quiz-question-block');
+    block.querySelectorAll('.quiz-option').forEach(o => o.classList.remove('selected'));
+    btn.classList.add('selected');
+  };
+
+  window.checkQuiz = function(containerId) {
+    const container = document.getElementById(containerId);
+    const questions = container.querySelectorAll('.quiz-question-block');
+    questions.forEach(q => {
+      const selected = q.querySelector('.quiz-option.selected');
+      const feedback = q.querySelector('.quiz-feedback');
+      const correctValue = q.dataset.correct;
+      if (!selected) {
+        feedback.textContent = '请先选择一个答案！';
+        feedback.className = 'quiz-feedback show warning';
+        return;
+      }
+      if (selected.dataset.value === correctValue) {
+        selected.classList.add('correct');
+        feedback.innerHTML = '<strong>✓ 正确！</strong> ' + q.dataset.correctMsg;
+        feedback.className = 'quiz-feedback show success';
+      } else {
+        selected.classList.add('incorrect');
+        const correctBtn = q.querySelector(`[data-value="${correctValue}"]`);
+        if (correctBtn) correctBtn.classList.add('correct');
+        feedback.innerHTML = '<strong>不太对。</strong> ' + q.dataset.wrongMsg;
+        feedback.className = 'quiz-feedback show error';
+      }
+      q.querySelectorAll('.quiz-option').forEach(o => o.disabled = true);
+    });
+  };
+
+  window.resetQuiz = function(containerId) {
+    const container = document.getElementById(containerId);
+    container.querySelectorAll('.quiz-option').forEach(o => {
+      o.classList.remove('selected','correct','incorrect');
+      o.disabled = false;
+    });
+    container.querySelectorAll('.quiz-feedback').forEach(f => f.className = 'quiz-feedback');
+  };
+
+  /* ---------- Chat ---------- */
+  window.initChat = function(chatId) {
+    const state = { index: 0 };
+    // Support both underscore and hyphen variants of chatId
+    const chatIdHyphen = chatId.replace(/_/g, '-');
+    const chatIdUnderscore = chatId.replace(/-/g, '_');
+    const fnKey = chatIdUnderscore;
+    const messages = document.querySelectorAll(`#${chatIdHyphen} .chat-message`);
+    const typing = document.querySelector(`#${chatIdHyphen} .chat-typing`);
+    const progress = document.querySelector(`#${chatIdHyphen} .chat-progress`);
+    const actors = {};
+    document.querySelectorAll(`#${chatIdHyphen} .chat-message`).forEach(m => {
+      const sender = m.dataset.sender;
+      const avatar = m.querySelector('.chat-avatar');
+      if (avatar && sender) actors[sender] = { bg: avatar.style.background, text: avatar.textContent };
+    });
+
+    function updateProgress() {
+      if (progress) progress.textContent = state.index + ' / ' + messages.length + ' 条消息';
+    }
+
+    const nextFn = function() {
+      if (state.index >= messages.length) return;
+      const msg = messages[state.index];
+      const sender = msg.dataset.sender;
+      if (typing) {
+        const ta = typing.querySelector('.chat-avatar');
+        if (ta && actors[sender]) { ta.style.background = actors[sender].bg; ta.textContent = actors[sender].text; }
+        typing.style.display = 'flex';
+      }
+      setTimeout(() => {
+        if (typing) typing.style.display = 'none';
+        msg.style.display = 'flex';
+        state.index++;
+        updateProgress();
+      }, 700);
+    };
+
+    const allFn = function() {
+      const iv = setInterval(() => {
+        if (state.index >= messages.length) { clearInterval(iv); return; }
+        nextFn();
+      }, 1100);
+    };
+
+    const resetFn = function() {
+      state.index = 0;
+      messages.forEach(m => m.style.display = 'none');
+      if (typing) typing.style.display = 'none';
+      updateProgress();
+    };
+
+    // Register under both hyphen and underscore variants
+    window[`playChatNext_${chatId}`] = nextFn;
+    window[`playChatNext_${fnKey}`] = nextFn;
+    window[`playChatAll_${chatId}`] = allFn;
+    window[`playChatAll_${fnKey}`] = allFn;
+    window[`resetChat_${chatId}`] = resetFn;
+    window[`resetChat_${fnKey}`] = resetFn;
+
+    updateProgress();
+  };
+
+  /* ---------- Flow Animation ---------- */
+  window.initFlow = function(flowId, steps) {
+    let step = 0;
+    // Support both id-with-hyphens and onclick-with-underscores
+    const fnKey = flowId.replace(/-/g, '_');
+    const label = document.querySelector(`#${flowId} .flow-step-label`);
+    const progressEl = document.querySelector(`#${flowId} .flow-progress`);
+
+    function updateProgress() {
+      if (progressEl) progressEl.textContent = 'Step ' + step + ' / ' + steps.length;
+    }
+
+    const nextFn = function() {
+      if (step >= steps.length) return;
+      const s = steps[step];
+      document.querySelectorAll(`#${flowId} .flow-actor`).forEach(a => a.classList.remove('active'));
+      if (s.highlight) {
+        const actor = document.getElementById(`${flowId}-${s.highlight}`);
+        if (actor) actor.classList.add('active');
+      }
+      if (label) label.textContent = s.label;
+      step++;
+      updateProgress();
+    };
+
+    const resetFn = function() {
+      step = 0;
+      document.querySelectorAll(`#${flowId} .flow-actor`).forEach(a => a.classList.remove('active'));
+      if (label) label.textContent = '点击「下一步」开始';
+      updateProgress();
+    };
+
+    // Register under both hyphen and underscore variants so onclick works either way
+    window[`flowNext_${flowId}`] = nextFn;
+    window[`flowNext_${fnKey}`] = nextFn;
+    window[`flowReset_${flowId}`] = resetFn;
+    window[`flowReset_${fnKey}`] = resetFn;
+
+    updateProgress();
+  };
+
+  /* ---------- Arch Layer Toggle ---------- */
+  window.toggleArchLayer = function(el) {
+    // Toggle the clicked layer; close others in the same .arch-layers container
+    const wasOpen = el.classList.contains('open');
+    const container = el.closest('.arch-layers');
+    if (container) {
+      container.querySelectorAll('.mw-layer').forEach(l => l.classList.remove('open'));
+    }
+    if (!wasOpen) el.classList.add('open');
+  };
+
+  /* ---------- Backend Card Toggle ---------- */
+  window.toggleBackend = function(el) {
+    const wasActive = el.classList.contains('active');
+    el.closest('.backend-cards').querySelectorAll('.backend-card').forEach(c => c.classList.remove('active'));
+    if (!wasActive) el.classList.add('active');
+  };
+
+})();
+</script>
+
+</body>
+</html>
